@@ -16,9 +16,19 @@ fun AppError.messageRes(): Int = when (this) {
     is AppError.DnsFailure -> R.string.error_dns
     is AppError.ConnectionTimeout -> R.string.error_timeout
     is AppError.ServerUnavailable -> R.string.error_server_unavailable
-    is AppError.Validation -> R.string.error_validation
+    is AppError.Validation ->
+        if (code == AppError.Validation.CODE_FEATURE_UNAVAILABLE) {
+            R.string.error_feature_unavailable
+        } else {
+            R.string.error_validation
+        }
     is AppError.Unauthorized -> R.string.error_unauthorized
-    is AppError.Forbidden -> R.string.error_forbidden
+    is AppError.Forbidden ->
+        if (code == AppError.Forbidden.CODE_VERIFIED_GRADUATE_REQUIRED) {
+            R.string.error_verified_graduate_required
+        } else {
+            R.string.error_forbidden
+        }
     is AppError.NotFound -> R.string.error_not_found
     is AppError.Conflict -> R.string.error_conflict
     is AppError.RateLimited -> R.string.error_rate_limited

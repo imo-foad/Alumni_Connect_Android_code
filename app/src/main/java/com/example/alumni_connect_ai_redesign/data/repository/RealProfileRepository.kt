@@ -24,7 +24,8 @@ import com.example.alumni_connect_ai_redesign.domain.repository.ProfileRepositor
  * الملف الشخصي والمهارات والمسار الوظيفي من Supabase المحلي.
  *
  * - الملف: `profiles` + `graduate_profiles` (صف واحد للخريج). لو الحساب مفيهوش صف
- *   خريج (طالب أو هيئة تدريس) النتيجة Forbidden("GRADUATE_PROFILE_REQUIRED").
+ *   خريج (طالب أو هيئة تدريس) القراءة بترجع قيم فاضية بدل ما تفشل، وأول حفظ
+ *   بينشئ الصف بـ insert بدل ما يفشل.
  * - المهارات: `graduate_skills` (المستوى ١-٥، السنوات رقم). الإضافة بالاسم لازم تطابق
  *   `skills.canonical_name` (الكتالوج للقراءة بس)، وإلا Validation("skill_not_found").
  *   التعديل بيغيّر المستوى والسنوات بس؛ الاسم مش بيتغيّر (مفيش صلاحية على الجدول).
@@ -58,8 +59,11 @@ class RealProfileRepository(
 
     override suspend fun loadProfessional(): AppResult<ProfessionalProfile> {
         val uid = userId() ?: return AppResult.Failure(AppError.Unauthorized)
-        val graduate = graduateRow(uid).getOrReturn { return it }
-        return AppResult.Success(ProfileMapper.toDomain(ProfileRowMapper.professional(graduate)))
+        val graduate = graduateRowOrMissing(uid).getOrReturn { return it }
+        // حساب مالوش صف خريج (هيئة تدريس أو طالب): بنرسم الفورم فاضي بدل صفحة خطأ.
+        // الأكاديمي هنا للخريج، وأكاديمي الهيئة ليه شاشته، فمفيش داعي نرفض الصفحة كلها.
+        val row = graduate ?: emptyMap()
+        return AppResult.Success(ProfileMapper.toDomain(ProfileRowMapper.professional(row)))
     }
 
     override suspend fun saveProfessional(
@@ -68,7 +72,7 @@ class RealProfileRepository(
         workModes: Set<WorkMode>
     ): AppResult<ProfessionalProfile> {
         val uid = userId() ?: return AppResult.Failure(AppError.Unauthorized)
-        val current = graduateRow(uid).getOrReturn { return it }
+        val current = graduateRowOrMissing(uid).getOrReturn { return it }
         val body = mapOf(
             "employment_status" to ProfileRowMapper.employmentToRow(
                 employmentStatus,
@@ -76,13 +80,40 @@ class RealProfileRepository(
             ),
             "location" to location.trim(),
             "work_preferences" to ProfileRowMapper.workPreferences(
-                MiniJson.asObject(current["work_preferences"]),
+                MiniJson.asObject(current?.get("work_preferences")),
                 workModes
             )
         )
-        val updated = gateway.update("rest/v1/graduate_profiles", mapOf("profile_id" to "eq.$uid"), body)
-            .getOrReturn { return it }.firstOrNull() ?: return graduateRequired()
-        return AppResult.Success(ProfileMapper.toDomain(ProfileRowMapper.professional(updated)))
+        // مفيش صف خريج؟ بننشئه بأول حفظ بدل ما نرفض الحفظ. باقي الأعمدة ليها
+        // قيم افتراضية في القاعدة، فالصف بيتكوّن بالمفتاح والحقول دي بس.
+        val row = if (current == null) {
+            // الإدراج المباشر في `graduate_profiles` مرفوض على الباك إند،
+            // فبنطلب الصف من الـRPC المعتمد وبعدها بنحفظ عادي.
+            when (val ensured = ensureGraduateRow(uid)) {
+                is AppResult.Failure -> return ensured
+                is AppResult.Success -> Unit
+            }
+            when (val updated = gateway.update(
+                "rest/v1/graduate_profiles",
+                mapOf("profile_id" to "eq.$uid"),
+                body
+            )) {
+                is AppResult.Failure -> return updated
+                is AppResult.Success -> updated.value.firstOrNull() ?: return graduateRequired()
+            }
+        } else {
+            when (
+                val updated = gateway.update(
+                    "rest/v1/graduate_profiles",
+                    mapOf("profile_id" to "eq.$uid"),
+                    body
+                )
+            ) {
+                is AppResult.Failure -> return updated
+                is AppResult.Success -> updated.value.firstOrNull() ?: return graduateRequired()
+            }
+        }
+        return AppResult.Success(ProfileMapper.toDomain(ProfileRowMapper.professional(row)))
     }
 
     override suspend fun loadSkills(request: PageRequest): AppResult<Page<Skill>> {
@@ -148,7 +179,8 @@ class RealProfileRepository(
             "rest/v1/career_history",
             mapOf("select" to ProfileRowMapper.CAREER_SELECT, "order" to "start_date.desc")
         ).getOrReturn { return it }
-        val graduate = graduateRow(uid).getOrReturn { return it }
+        // مالوش صف خريج = مفيش سجل وظيفي وحالة افتراضية، مش خطأ.
+        val graduate = graduateRowOrMissing(uid).getOrReturn { return it }
         return AppResult.Success(
             ProfileMapper.toDomain(ProfileRowMapper.career(rows, AppRows.text(graduate, "employment_status")))
         )
@@ -159,6 +191,10 @@ class RealProfileRepository(
         organization: String,
         startYear: Int
     ): AppResult<CareerHistory> {
+        val uid = userId() ?: return AppResult.Failure(AppError.Unauthorized)
+        // `set_current_job` بيرفض الحساب اللي مالوش صف خريج، فبنضمن الصف
+        // بالـRPC المعتمد قبل النداء بدل ما الحفظ يفشل.
+        ensureGraduateRow(uid).getOrReturn { return it }
         gateway.rpcRow(
             "set_current_job",
             linkedMapOf(
@@ -182,9 +218,9 @@ class RealProfileRepository(
             return AppResult.Failure(AppError.Validation(INVALID_DATE_RANGE_CODE))
         }
         val uid = userId() ?: return AppResult.Failure(AppError.Unauthorized)
-        // سياسة الإدراج بتطلب صف خريج؛ بنتأكد الأول عشان الكود يبقى مفهوم
-        // بدل خطأ سياسة من قاعدة البيانات.
-        graduateRow(uid).getOrReturn { return it }
+        // سياسة الإدراج بتطلب صف خريج؛ بنضمنه بالـRPC المعتمد الأول عشان
+        // الحساب اللي مالوش صف يقدر يضيف دوره بدل ما الحفظ يفشل.
+        ensureGraduateRow(uid).getOrReturn { return it }
         gateway.insert(
             "rest/v1/career_history",
             linkedMapOf(
@@ -240,6 +276,51 @@ class RealProfileRepository(
         return AppResult.Success(row)
     }
 
+    /**
+     * زي [graduateRow] بس الصف الغايب مش خطأ: بترجع `null` لما الحساب مالوش صف
+     * خريج (هيئة تدريس أو طالب). أخطاء الشبكة والجلسة لسه بترجع فشل زي ما هي.
+     */
+    private suspend fun graduateRowOrMissing(uid: String): AppResult<Map<String, Any?>?> {
+        val rows = gateway.rows(
+            "rest/v1/graduate_profiles",
+            mapOf("select" to ProfileRowMapper.GRADUATE_SELECT, "profile_id" to "eq.$uid", "limit" to "1")
+        ).getOrReturn { return it }
+        return AppResult.Success(rows.firstOrNull())
+    }
+
+    /**
+     * صف الخريج، ولو مش موجود بنطلبه من RPC `ensure_my_graduate_profile` مرة واحدة.
+     *
+     * الإدراج المباشر في `graduate_profiles` مرفوض على الباك إند (مفيش منح insert)،
+     * فالطريق المعتمد هو الـRPC. لو رفض الحساب بيرجع
+     * Forbidden("VERIFIED_GRADUATE_IDENTITY_REQUIRED")، والواجهة بتترجمها لرسالة
+     * توثيق هوية الخريج.
+     */
+    private suspend fun ensureGraduateRow(uid: String): AppResult<Map<String, Any?>> {
+        val current = when (val read = graduateRowOrNull(uid)) {
+            is AppResult.Failure -> return read
+            is AppResult.Success -> read.value
+        }
+        if (current != null) return AppResult.Success(current)
+        when (val call = gateway.rpcJson(ENSURE_GRADUATE_RPC, linkedMapOf<String, Any?>())) {
+            is AppResult.Failure -> return call
+            is AppResult.Success -> Unit
+        }
+        return when (val after = graduateRowOrNull(uid)) {
+            is AppResult.Failure -> after
+            is AppResult.Success -> after.value?.let { AppResult.Success(it) } ?: graduateRequired()
+        }
+    }
+
+    /** صف الخريج، و`null` لو الحساب مالوش صف (حالة عادية مش خطأ). */
+    private suspend fun graduateRowOrNull(uid: String): AppResult<Map<String, Any?>?> {
+        val rows = gateway.rows(
+            "rest/v1/graduate_profiles",
+            mapOf("select" to ProfileRowMapper.GRADUATE_SELECT, "profile_id" to "eq.$uid", "limit" to "1")
+        ).getOrReturn { return it }
+        return AppResult.Success(rows.firstOrNull())
+    }
+
     private fun graduateRequired(): AppResult.Failure =
         AppResult.Failure(AppError.Forbidden(GRADUATE_REQUIRED_CODE))
 
@@ -252,6 +333,7 @@ class RealProfileRepository(
 
     companion object {
         const val GRADUATE_REQUIRED_CODE = "GRADUATE_PROFILE_REQUIRED"
+        const val ENSURE_GRADUATE_RPC = "ensure_my_graduate_profile"
         const val PROFILE_NOT_FOUND_CODE = "profile_not_found"
         const val SKILL_NOT_FOUND_CODE = "skill_not_found"
         const val INVALID_DATE_RANGE_CODE = "INVALID_DATE_RANGE"

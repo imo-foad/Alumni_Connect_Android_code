@@ -32,6 +32,14 @@ import com.example.alumni_connect_ai_redesign.data.repository.FakeCommentReposit
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCommunityRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCvRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeApplicantRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminCompanyReviewRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminDashboardRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminDeletionRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminIdentityReviewRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminModerationRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminOwnershipRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminPermissionRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminPlatformJobRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeAdminDashboardRepository
 import com.example.alumni_connect_ai_redesign.domain.repository.AdminDashboardRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeAdminCompanyReviewRepository
@@ -51,6 +59,10 @@ import com.example.alumni_connect_ai_redesign.domain.repository.AdminOwnershipRe
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCompanyOpportunityRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCompanyRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCompanyTeamRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealApplicantRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealCompanyOpportunityRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealCompanyRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealCompanyTeamRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeFacultyRepository
 import com.example.alumni_connect_ai_redesign.data.repository.RealFacultyRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeHomeRepository
@@ -500,59 +512,129 @@ class DefaultAppContainer(context: Context) : AppContainer {
         }
     }
 
-    /** الشركة (٣٩-٥٠): شركة موثّقة. للحالات الأخرى بدّل `scenario` في كل Fake. */
+    /**
+     * الشركة (٣٩-٥٠): Supabase لو في إعداد، وإلا الـFake (بيانات الإطارات).
+     * لتجربة حالات الـFake بدّل `scenario` في كل واحد منهم.
+     */
     private val fakeCompanyRepository: FakeCompanyRepository by lazy {
         FakeCompanyRepository(dispatchers = dispatchers)
     }
 
-    override val companyRepository: CompanyRepository get() = fakeCompanyRepository
+    private val realCompanyRepository: RealCompanyRepository by lazy {
+        RealCompanyRepository(
+            gateway = backend,
+            currentUserId = { sessionRepository.currentAccessToken()?.let { JwtClaims.subject(it) } }
+        )
+    }
+
+    override val companyRepository: CompanyRepository
+        get() = if (supabase == null) fakeCompanyRepository else realCompanyRepository
 
     /** نفس الكائن بتاع [companyRepository]: التحقق والدور من نفس الشركة. */
-    override val companyAccessRepository: CompanyAccessRepository get() = fakeCompanyRepository
+    override val companyAccessRepository: CompanyAccessRepository
+        get() = if (supabase == null) fakeCompanyRepository else realCompanyRepository
 
     override val companyTeamRepository: CompanyTeamRepository by lazy {
-        FakeCompanyTeamRepository(dispatchers = dispatchers)
+        if (supabase == null) {
+            FakeCompanyTeamRepository(dispatchers = dispatchers)
+        } else {
+            RealCompanyTeamRepository(
+                gateway = backend,
+                currentUserId = { sessionRepository.currentAccessToken()?.let { JwtClaims.subject(it) } }
+            )
+        }
     }
 
     override val companyOpportunityRepository: CompanyOpportunityRepository by lazy {
-        FakeCompanyOpportunityRepository(dispatchers = dispatchers)
+        if (supabase == null) {
+            FakeCompanyOpportunityRepository(dispatchers = dispatchers)
+        } else {
+            RealCompanyOpportunityRepository(
+                gateway = backend,
+                currentUserId = { sessionRepository.currentAccessToken()?.let { JwtClaims.subject(it) } }
+            )
+        }
     }
 
     override val applicantRepository: ApplicantRepository by lazy {
-        FakeApplicantRepository(dispatchers = dispatchers)
+        if (supabase == null) {
+            FakeApplicantRepository(dispatchers = dispatchers)
+        } else {
+            RealApplicantRepository(
+                gateway = backend,
+                currentUserId = { sessionRepository.currentAccessToken()?.let { JwtClaims.subject(it) } }
+            )
+        }
     }
 
-    /** الإدارة (٥١-٥٧): Fakes بحالة DEFAULT. بدّل `scenario` في كل Fake لحالتي EMPTY و ERROR. */
+    /**
+     * الإدارة (٥١-٥٧): Supabase لو في إعداد، وإلا الـFake (بيانات الإطارات).
+     *
+     * الحساب اللي مش أدمن بياخد "ليس لديك صلاحية" من `assert_platform_admin()`،
+     * والأجزاء اللي لسه ملهاش RPC على main بترجع "غير متاح".
+     */
     override val adminDashboardRepository: AdminDashboardRepository by lazy {
-        FakeAdminDashboardRepository(dispatchers = dispatchers)
+        if (supabase == null) {
+            FakeAdminDashboardRepository(dispatchers = dispatchers)
+        } else {
+            RealAdminDashboardRepository(gateway = backend)
+        }
     }
 
     override val adminCompanyReviewRepository: AdminCompanyReviewRepository by lazy {
-        FakeAdminCompanyReviewRepository(dispatchers = dispatchers)
+        if (supabase == null) {
+            FakeAdminCompanyReviewRepository(dispatchers = dispatchers)
+        } else {
+            RealAdminCompanyReviewRepository(gateway = backend)
+        }
     }
 
     override val adminIdentityReviewRepository: AdminIdentityReviewRepository by lazy {
-        FakeAdminIdentityReviewRepository(dispatchers = dispatchers)
+        if (supabase == null) {
+            FakeAdminIdentityReviewRepository(dispatchers = dispatchers)
+        } else {
+            RealAdminIdentityReviewRepository(gateway = backend)
+        }
     }
 
     override val adminModerationRepository: AdminModerationRepository by lazy {
-        FakeAdminModerationRepository(dispatchers = dispatchers)
+        if (supabase == null) {
+            FakeAdminModerationRepository(dispatchers = dispatchers)
+        } else {
+            RealAdminModerationRepository(gateway = backend)
+        }
     }
 
     override val adminPlatformJobRepository: AdminPlatformJobRepository by lazy {
-        FakeAdminPlatformJobRepository(dispatchers = dispatchers)
+        if (supabase == null) {
+            FakeAdminPlatformJobRepository(dispatchers = dispatchers)
+        } else {
+            RealAdminPlatformJobRepository(gateway = backend)
+        }
     }
 
     override val adminDeletionRepository: AdminDeletionRepository by lazy {
-        FakeAdminDeletionRepository(dispatchers = dispatchers)
+        if (supabase == null) {
+            FakeAdminDeletionRepository(dispatchers = dispatchers)
+        } else {
+            RealAdminDeletionRepository(gateway = backend)
+        }
     }
 
     override val adminPermissionRepository: AdminPermissionRepository by lazy {
-        FakeAdminPermissionRepository(dispatchers = dispatchers)
+        if (supabase == null) {
+            FakeAdminPermissionRepository(dispatchers = dispatchers)
+        } else {
+            RealAdminPermissionRepository(gateway = backend)
+        }
     }
 
     override val adminOwnershipRepository: AdminOwnershipRepository by lazy {
-        FakeAdminOwnershipRepository(dispatchers = dispatchers)
+        if (supabase == null) {
+            FakeAdminOwnershipRepository(dispatchers = dispatchers)
+        } else {
+            RealAdminOwnershipRepository(gateway = backend)
+        }
     }
 
     override val languagePreferences: LanguagePreferences by lazy {

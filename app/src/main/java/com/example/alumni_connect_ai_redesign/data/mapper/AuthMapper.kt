@@ -38,6 +38,7 @@ object AuthMapper {
         "STUDENT" -> IdentityKind.STUDENT
         "GRADUATE" -> IdentityKind.GRADUATE
         "FACULTY" -> IdentityKind.FACULTY
+        "COMPANY" -> IdentityKind.COMPANY
         else -> null
     }
 
@@ -64,6 +65,7 @@ object AuthMapper {
         avatarInitial = when (kind) {
             IdentityKind.GRADUATE -> "خ"
             IdentityKind.STUDENT -> "ط"
+            IdentityKind.COMPANY -> "ش"
             else -> "م"
         },
         avatarTint = if (kind == IdentityKind.STUDENT) 0xFFE2DACA else null

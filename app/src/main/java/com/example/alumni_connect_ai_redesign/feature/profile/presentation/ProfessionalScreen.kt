@@ -228,9 +228,14 @@ private fun ProfessionalContent(
                 label = appString(R.string.prof_field_major),
                 value = profile.academic.major
             )
+            // سنة ٠ معناها مفيش سنة (حساب هيئة تدريس) — بنعرض شرطة بدل الصفر.
             ProfileValueRow(
                 label = appString(R.string.prof_field_year),
-                value = profile.academic.graduationYear.toString(),
+                value = if (profile.academic.graduationYear > 0) {
+                    profile.academic.graduationYear.toString()
+                } else {
+                    "—"
+                },
                 mono = true
             )
             ProfileValueRow(
