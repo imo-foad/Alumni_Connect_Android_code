@@ -15,6 +15,7 @@
     <string name="error_validation">بعض البيانات غير صحيحة. راجعها وحاول مرة أخرى.</string>
     <string name="error_unauthorized">انتهت جلستك. سجّل الدخول مرة أخرى.</string>
     <string name="error_forbidden">ليس لديك صلاحية للقيام بذلك.</string>
+    <string name="error_graduate_profile_create_forbidden">محتاج صلاحية من الخادم لتفعيل الملف المهني.</string>
     <string name="error_not_found">تعذّر العثور على العنصر المطلوب.</string>
     <string name="error_conflict">يتعارض هذا الإجراء مع بيانات موجودة. حدّث الصفحة وحاول مرة أخرى.</string>
     <string name="error_rate_limited">محاولات كثيرة جداً. انتظر لحظة وحاول مرة أخرى.</string>

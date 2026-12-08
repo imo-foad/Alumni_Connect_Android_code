@@ -23,8 +23,8 @@ import com.example.alumni_connect_ai_redesign.domain.repository.ProfileRepositor
 /**
  * الملف الشخصي والمهارات والمسار الوظيفي من Supabase المحلي.
  *
- * - الملف: `profiles` + `graduate_profiles` (صف واحد للخريج). لو الحساب مفيهوش صف
- *   خريج (طالب أو هيئة تدريس) النتيجة Forbidden("GRADUATE_PROFILE_REQUIRED").
+ * - الملف: `profiles` + `graduate_profiles` للخريج، أو `faculty_academic_records`
+ *   لبيانات هيئة التدريس. الملف المهني والمسار بيرجعوا حالة فارغة لو صف الخريج مش موجود.
  * - المهارات: `graduate_skills` (المستوى ١-٥، السنوات رقم). الإضافة بالاسم لازم تطابق
  *   `skills.canonical_name` (الكتالوج للقراءة بس)، وإلا Validation("skill_not_found").
  *   التعديل بيغيّر المستوى والسنوات بس؛ الاسم مش بيتغيّر (مفيش صلاحية على الجدول).
@@ -58,8 +58,9 @@ class RealProfileRepository(
 
     override suspend fun loadProfessional(): AppResult<ProfessionalProfile> {
         val uid = userId() ?: return AppResult.Failure(AppError.Unauthorized)
-        val graduate = graduateRow(uid).getOrReturn { return it }
-        return AppResult.Success(ProfileMapper.toDomain(ProfileRowMapper.professional(graduate)))
+        val graduate = graduateRowOrMissing(uid).getOrReturn { return it }
+        val row = graduate ?: emptyMap()
+        return AppResult.Success(ProfileMapper.toDomain(ProfileRowMapper.professional(row)))
     }
 
     override suspend fun saveProfessional(
@@ -68,7 +69,7 @@ class RealProfileRepository(
         workModes: Set<WorkMode>
     ): AppResult<ProfessionalProfile> {
         val uid = userId() ?: return AppResult.Failure(AppError.Unauthorized)
-        val current = graduateRow(uid).getOrReturn { return it }
+        val current = graduateRowForWrite(uid).getOrReturn { return it }
         val body = mapOf(
             "employment_status" to ProfileRowMapper.employmentToRow(
                 employmentStatus,
@@ -144,11 +145,16 @@ class RealProfileRepository(
 
     override suspend fun loadCareer(): AppResult<CareerHistory> {
         val uid = userId() ?: return AppResult.Failure(AppError.Unauthorized)
+        val graduate = graduateRowOrMissing(uid).getOrReturn { return it }
+        if (graduate == null) {
+            return AppResult.Success(
+                ProfileMapper.toDomain(ProfileRowMapper.career(emptyList(), null))
+            )
+        }
         val rows = gateway.rows(
             "rest/v1/career_history",
             mapOf("select" to ProfileRowMapper.CAREER_SELECT, "order" to "start_date.desc")
         ).getOrReturn { return it }
-        val graduate = graduateRow(uid).getOrReturn { return it }
         return AppResult.Success(
             ProfileMapper.toDomain(ProfileRowMapper.career(rows, AppRows.text(graduate, "employment_status")))
         )
@@ -159,6 +165,8 @@ class RealProfileRepository(
         organization: String,
         startYear: Int
     ): AppResult<CareerHistory> {
+        val uid = userId() ?: return AppResult.Failure(AppError.Unauthorized)
+        graduateRowForWrite(uid).getOrReturn { return it }
         gateway.rpcRow(
             "set_current_job",
             linkedMapOf(
@@ -182,9 +190,9 @@ class RealProfileRepository(
             return AppResult.Failure(AppError.Validation(INVALID_DATE_RANGE_CODE))
         }
         val uid = userId() ?: return AppResult.Failure(AppError.Unauthorized)
-        // سياسة الإدراج بتطلب صف خريج؛ بنتأكد الأول عشان الكود يبقى مفهوم
-        // بدل خطأ سياسة من قاعدة البيانات.
-        graduateRow(uid).getOrReturn { return it }
+        // بنتأكد من وجود الصف أو نحاول إنشاءه قبل الكتابة؛ لو الخادم رفض
+        // الإنشاء، بنرجّع رسالة صلاحيات واضحة بدل خطأ قاعدة البيانات الخام.
+        graduateRowForWrite(uid).getOrReturn { return it }
         gateway.insert(
             "rest/v1/career_history",
             linkedMapOf(
@@ -231,13 +239,49 @@ class RealProfileRepository(
         return AppResult.Success(row)
     }
 
-    private suspend fun graduateRow(uid: String): AppResult<Map<String, Any?>> {
+    /**
+     * قراءة صف الخريج من غير ما نفترض إنه لازم يكون موجود.
+     * حسابات الهيئة والطالب ممكن يكون ليها صف profiles صحيح من غير صف graduate_profiles.
+     */
+    private suspend fun graduateRowOrMissing(uid: String): AppResult<Map<String, Any?>?> {
         val rows = gateway.rows(
             "rest/v1/graduate_profiles",
             mapOf("select" to ProfileRowMapper.GRADUATE_SELECT, "profile_id" to "eq.$uid", "limit" to "1")
         ).getOrReturn { return it }
-        val row = rows.firstOrNull() ?: return graduateRequired()
-        return AppResult.Success(row)
+        return AppResult.Success(rows.firstOrNull())
+    }
+
+    /**
+     * العمليات القابلة للكتابة بتحاول إنشاء صف ناقص أولاً.
+     * عقد قاعدة البيانات الحالي يستخدم profile_id فقط؛ الاسم موجود في profiles،
+     * وسنة التخرج nullable ومقيدة لتكون بين 1990 و2100، لذلك ما بنبعتش 0.
+     */
+    private suspend fun graduateRowForWrite(uid: String): AppResult<Map<String, Any?>> {
+        val existing = graduateRowOrMissing(uid).getOrReturn { return it }
+        if (existing != null) return AppResult.Success(existing)
+
+        return when (
+            val created = gateway.insertReturning(
+                "rest/v1/graduate_profiles",
+                mapOf("profile_id" to uid)
+            )
+        ) {
+            is AppResult.Success -> AppResult.Success(created.value)
+            is AppResult.Failure -> {
+                if (created.error is AppError.Conflict) {
+                    // ممكن يكون طلب متزامن أنشأ الصف بعد القراءة الأولى.
+                    val raced = graduateRowOrMissing(uid).getOrReturn { return it }
+                    if (raced != null) return AppResult.Success(raced)
+                }
+                if (created.error is AppError.Forbidden) {
+                    AppResult.Failure(
+                        AppError.Forbidden(AppError.GRADUATE_PROFILE_CREATE_FORBIDDEN_CODE)
+                    )
+                } else {
+                    AppResult.Failure(created.error)
+                }
+            }
+        }
     }
 
     private fun graduateRequired(): AppResult.Failure =

@@ -18,7 +18,11 @@ fun AppError.messageRes(): Int = when (this) {
     is AppError.ServerUnavailable -> R.string.error_server_unavailable
     is AppError.Validation -> R.string.error_validation
     is AppError.Unauthorized -> R.string.error_unauthorized
-    is AppError.Forbidden -> R.string.error_forbidden
+    is AppError.Forbidden -> if (code == AppError.GRADUATE_PROFILE_CREATE_FORBIDDEN_CODE) {
+        R.string.error_graduate_profile_create_forbidden
+    } else {
+        R.string.error_forbidden
+    }
     is AppError.NotFound -> R.string.error_not_found
     is AppError.Conflict -> R.string.error_conflict
     is AppError.RateLimited -> R.string.error_rate_limited
