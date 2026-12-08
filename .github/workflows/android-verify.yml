@@ -59,3 +59,27 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew assembleDebug testDebugUnitTest --stacktrace
+
+      - name: Print JVM test failure details
+        if: failure()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob
+          import xml.etree.ElementTree as ET
+
+          for path in sorted(glob.glob("app/build/test-results/testDebugUnitTest/*.xml")):
+              try:
+                  root = ET.parse(path).getroot()
+              except ET.ParseError:
+                  continue
+              for case in root.iter("testcase"):
+                  failure = case.find("failure")
+                  error = case.find("error")
+                  detail = failure if failure is not None else error
+                  if detail is None:
+                      continue
+                  print(f"FAILED {case.attrib.get('classname')} :: {case.attrib.get('name')}")
+                  print(detail.attrib.get("message", ""))
+                  print(detail.text or "")
+          PY
