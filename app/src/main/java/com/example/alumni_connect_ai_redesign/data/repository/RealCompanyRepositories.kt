@@ -303,6 +303,10 @@ class RealCompanyOpportunityRepository(
     }
 
     override suspend fun updateOpportunity(opportunityId: String, draft: CompanyOpportunityDraft): AppResult<CompanyOpportunity> {
+        val current = when (val r = loadOpportunity(opportunityId)) {
+            is AppResult.Failure -> return r
+            is AppResult.Success -> r.value
+        }
         val deadline = DeadlineText.parse(draft.deadlineText)?.let(Iso8601::format)
         val updated = gateway.rpcRow(
             "update_company_job",
@@ -316,11 +320,15 @@ class RealCompanyOpportunityRepository(
             )
         )
         if (updated is AppResult.Failure) return updated
-        val requirement = gateway.rpcRow(
-            "set_opportunity_cv_requirement",
-            mapOf("p_opportunity_id" to opportunityId, "p_required" to draft.requiresCv)
-        )
-        if (requirement is AppResult.Failure) return requirement
+        if (current.status == CompanyOpportunityStatus.DRAFT) {
+            val requirement = gateway.rpcRow(
+                "set_opportunity_cv_requirement",
+                mapOf("p_opportunity_id" to opportunityId, "p_required" to draft.requiresCv)
+            )
+            if (requirement is AppResult.Failure) return requirement
+        } else if (current.requiresCv != draft.requiresCv) {
+            return invalid("cv_requirement_locked_after_publish")
+        }
         return loadOpportunity(opportunityId)
     }
 
@@ -401,6 +409,7 @@ class RealApplicantRepository(
         val companyRows = rows.filter { AppRows.text(AppRows.child(it, "opportunities"), "company_id") != null }
         val summaries = ArrayList<ApplicantSummary>()
         for ((index, row) in companyRows.withIndex()) {
+            if (AppRows.text(row, "status") == "WITHDRAWN") continue
             val status = statusFromBackend(AppRows.text(row, "status") ?: return malformedPage())
             if (!filter.matches(status)) continue
             val id = AppRows.text(row, "id") ?: return malformedPage()
@@ -424,6 +433,9 @@ class RealApplicantRepository(
         val row = rows.firstOrNull() ?: return AppResult.Failure(AppError.NotFound("application"))
         val opportunity = AppRows.child(row, "opportunities")
         val companyId = AppRows.text(opportunity, "company_id") ?: return AppResult.Failure(AppError.Forbidden("not_company_application"))
+        if (AppRows.text(row, "status") == "WITHDRAWN") {
+            return AppResult.Failure(AppError.NotFound("active_application"))
+        }
         val status = statusFromBackend(AppRows.text(row, "status") ?: return malformedDetail())
         val created = AppRows.text(row, "applied_at") ?: return malformedDetail()
         val historyRows = when (val r = gateway.rows(
