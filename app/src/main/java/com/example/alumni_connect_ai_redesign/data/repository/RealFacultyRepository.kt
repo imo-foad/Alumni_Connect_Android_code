@@ -193,7 +193,8 @@ class RealFacultyRepository(
         "PROFESSOR" -> AcademicTitle.PROFESSOR
         "ASSOCIATE_PROFESSOR" -> AcademicTitle.ASSOCIATE_PROFESSOR
         "ASSISTANT_PROFESSOR" -> AcademicTitle.ASSISTANT_PROFESSOR
-        "LECTURER", "ASSISTANT_LECTURER" -> AcademicTitle.LECTURER
+        "LECTURER" -> AcademicTitle.LECTURER
+        "ASSISTANT_LECTURER" -> AcademicTitle.ASSISTANT_LECTURER
         "TEACHING_ASSISTANT" -> AcademicTitle.TEACHING_ASSISTANT
         else -> null
     }
