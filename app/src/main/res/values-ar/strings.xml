@@ -24,6 +24,16 @@
     <string name="error_malformed_response">وصلنا ردّ غير متوقّع. حاول مرة أخرى.</string>
     <string name="error_secure_storage">تعذّر الوصول إلى التخزين الآمن على هذا الجهاز. سجّل الدخول مرة أخرى.</string>
     <string name="error_unknown">حدث خطأ غير متوقّع. حاول مرة أخرى.</string>
+    <string name="admin_not_authorized_title">مش مصرّح</string>
+    <string name="admin_not_authorized_body">الحساب ده مش ضمن مديري المنصة، ومش مسموح له يفتح وظائف الإدارة.</string>
+    <string name="admin_invalid_input">راجع المعرّفات والسبب المطلوب، وبعدها حاول مرة تانية.</string>
+    <string name="admin_target_not_verified">مينفعش تمنح صلاحية الأدمن لحساب غير نشط أو بريده مش مؤكّد.</string>
+    <string name="admin_item_not_found">العنصر المطلوب مبقاش متاح. حدّث القائمة وحاول تاني.</string>
+    <string name="admin_last_active">مينفعش تسحب صلاحية آخر أدمن نشط.</string>
+    <string name="admin_manual_transfer">لازم تنقل مسؤوليات الأدمن يدويًا قبل حذف الحساب ده.</string>
+    <string name="admin_deletion_not_reviewable">طلب الحذف اتراجع بالفعل أو مبقاش قابل للمراجعة.</string>
+    <string name="admin_content_already_visible">المحتوى ظاهر بالفعل. حدّث سجل الإشراف.</string>
+    <string name="admin_state_changed">حالة العنصر اتغيرت أثناء المراجعة. حدّث القائمة وحاول تاني.</string>
 
     <!-- شاشة تسجيل الدخول (تصميم شاشة ٠٢ الافتراضية / ٠٣ الخطأ) -->
     <string name="auth_login_title">سجّل الدخول إلى حسابك</string>

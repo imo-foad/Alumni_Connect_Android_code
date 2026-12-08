@@ -60,6 +60,8 @@ fun AppErrorView(
     modifier: Modifier = Modifier,
     onRetry: (() -> Unit)? = null
 ) {
+    val isAdminDenied = error is AppError.Forbidden &&
+        error.code.equals("ADMIN_REQUIRED", ignoreCase = true)
     val palette = LocalAppPalette.current
     Column(
         modifier = modifier
@@ -69,7 +71,7 @@ fun AppErrorView(
         verticalArrangement = Arrangement.spacedBy(AppSpacing.mdPlus)
     ) {
         Text(
-            text = appString(R.string.error_title),
+            text = appString(if (isAdminDenied) R.string.admin_not_authorized_title else R.string.error_title),
             style = MaterialTheme.typography.titleLarge,
             color = palette.ink,
             textAlign = TextAlign.Center
@@ -80,7 +82,7 @@ fun AppErrorView(
             color = palette.inkTertiary,
             textAlign = TextAlign.Center
         )
-        if (onRetry != null) {
+        if (onRetry != null && !isAdminDenied) {
             AppButton(
                 text = appString(R.string.action_retry),
                 onClick = onRetry,
