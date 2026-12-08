@@ -393,7 +393,7 @@ class RealApplicantRepository(
     override suspend fun loadApplicants(filter: ApplicantFilter, page: PageRequest): AppResult<Page<ApplicantSummary>> {
         val rows = when (val r = gateway.rows(
             "rest/v1/applications",
-            mapOf("select" to "id,opportunity_id,applied_at,status,opportunities(title,company_id)", "order" to "created_at.desc", "limit" to (page.limit + 1).toString(), "offset" to (page.cursor?.toIntOrNull() ?: 0).toString())
+            mapOf("select" to "id,opportunity_id,applied_at,status,opportunities(title,company_id)", "order" to "applied_at.desc", "limit" to (page.limit + 1).toString(), "offset" to (page.cursor?.toIntOrNull() ?: 0).toString())
         )) {
             is AppResult.Failure -> return r
             is AppResult.Success -> r.value
@@ -428,7 +428,7 @@ class RealApplicantRepository(
         val created = AppRows.text(row, "applied_at") ?: return malformedDetail()
         val historyRows = when (val r = gateway.rows(
             "rest/v1/application_status_history",
-            mapOf("select" to "old_status,new_status,changed_at", "application_id" to "eq.$applicantId", "order" to "created_at.asc", "limit" to "100")
+            mapOf("select" to "old_status,new_status,changed_at", "application_id" to "eq.$applicantId", "order" to "changed_at.asc", "limit" to "100")
         )) {
             is AppResult.Failure -> return r
             is AppResult.Success -> r.value
@@ -490,8 +490,8 @@ class RealApplicantRepository(
 
     private fun allowedNext(status: ApplicantStatus): Set<ApplicantStatus> = when (status) {
         ApplicantStatus.NEW -> setOf(ApplicantStatus.REVIEW, ApplicantStatus.REJECTED)
-        ApplicantStatus.REVIEW -> setOf(ApplicantStatus.SHORTLISTED, ApplicantStatus.INTERVIEW, ApplicantStatus.REJECTED)
-        ApplicantStatus.SHORTLISTED -> setOf(ApplicantStatus.INTERVIEW, ApplicantStatus.ACCEPTED, ApplicantStatus.REJECTED)
+        ApplicantStatus.REVIEW -> setOf(ApplicantStatus.SHORTLISTED, ApplicantStatus.REJECTED)
+        ApplicantStatus.SHORTLISTED -> setOf(ApplicantStatus.INTERVIEW, ApplicantStatus.REJECTED)
         ApplicantStatus.INTERVIEW -> setOf(ApplicantStatus.ACCEPTED, ApplicantStatus.REJECTED)
         ApplicantStatus.ACCEPTED, ApplicantStatus.REJECTED -> emptySet()
     }
