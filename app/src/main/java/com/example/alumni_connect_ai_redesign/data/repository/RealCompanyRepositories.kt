@@ -375,8 +375,8 @@ class RealCompanyOpportunityRepository(
         return AppRows.text(rows.firstOrNull(), "company_id")
     }
 
-    private fun invalid(code: String) = AppResult.Failure<CompanyOpportunity>(AppError.Validation(code))
-    private fun malformed() = AppResult.Failure<List<CompanyOpportunity>>(AppError.MalformedResponse)
+    private fun invalid(code: String) = AppResult.Failure(AppError.Validation(code))
+    private fun malformed() = AppResult.Failure(AppError.MalformedResponse)
 }
 
 class RealApplicantRepository(
