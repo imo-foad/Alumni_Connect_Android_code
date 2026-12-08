@@ -184,7 +184,10 @@ class RealCompanyTeamRepository(
     private val currentUserId: suspend () -> String?
 ) : CompanyTeamRepository {
     override suspend fun loadTeam(): AppResult<CompanyTeam> {
-        val companyId = currentCompanyId() ?: return AppResult.Failure(AppError.NotFound("company"))
+        val companyId = when (val r = currentCompanyId()) {
+            is AppResult.Failure -> return r
+            is AppResult.Success -> r.value
+        }
         val memberships = when (val r = gateway.rows(
             "rest/v1/company_memberships",
             mapOf("select" to "user_id,role", "company_id" to "eq.$companyId", "is_active" to "eq.true", "order" to "created_at.asc", "limit" to "200")
@@ -205,7 +208,10 @@ class RealCompanyTeamRepository(
     }
 
     override suspend fun addMember(draft: NewMemberDraft): AppResult<CompanyTeam> {
-        val companyId = currentCompanyId() ?: return AppResult.Failure(AppError.NotFound("company"))
+        val companyId = when (val r = currentCompanyId()) {
+            is AppResult.Failure -> return r
+            is AppResult.Success -> r.value
+        }
         val role = CompanyMapper.fromRole(draft.role).uppercase(Locale.ROOT)
         val result = gateway.rpcRow(
             "set_company_member",
@@ -215,16 +221,19 @@ class RealCompanyTeamRepository(
         return loadTeam()
     }
 
-    private suspend fun currentCompanyId(): String? {
-        val uid = currentUserId()?.takeIf { it.isNotBlank() } ?: return null
+    private suspend fun currentCompanyId(): AppResult<String> {
+        val uid = currentUserId()?.takeIf { it.isNotBlank() }
+            ?: return AppResult.Failure(AppError.Unauthorized)
         val rows = when (val r = gateway.rows(
             "rest/v1/company_memberships",
             mapOf("select" to "company_id", "user_id" to "eq.$uid", "is_active" to "eq.true", "order" to "created_at.asc", "limit" to "1")
         )) {
-            is AppResult.Failure -> return null
+            is AppResult.Failure -> return r
             is AppResult.Success -> r.value
         }
-        return AppRows.text(rows.firstOrNull(), "company_id")
+        val id = AppRows.text(rows.firstOrNull(), "company_id")
+            ?: return AppResult.Failure(AppError.NotFound("company"))
+        return AppResult.Success(id)
     }
 
     private fun malformedTeam(): AppResult.Failure = AppResult.Failure(AppError.MalformedResponse)
@@ -235,7 +244,10 @@ class RealCompanyOpportunityRepository(
     private val currentUserId: suspend () -> String?
 ) : CompanyOpportunityRepository {
     override suspend fun loadOpportunities(): AppResult<List<CompanyOpportunity>> {
-        val companyId = currentCompanyId() ?: return AppResult.Failure(AppError.NotFound("company"))
+        val companyId = when (val r = currentCompanyId()) {
+            is AppResult.Failure -> return r
+            is AppResult.Success -> r.value
+        }
         val rows = when (val r = gateway.rows(
             "rest/v1/opportunities",
             mapOf("select" to "id,type,title,status,description,deadline,requires_cv,job_details(employment_type)", "company_id" to "eq.$companyId", "order" to "created_at.desc", "limit" to "200")
@@ -263,7 +275,10 @@ class RealCompanyOpportunityRepository(
 
     override suspend fun createOpportunity(draft: CompanyOpportunityDraft, publish: Boolean): AppResult<CompanyOpportunity> {
         if (draft.kind == OpportunityKind.PROGRAM) return invalid("company_program_not_supported")
-        val companyId = currentCompanyId() ?: return AppResult.Failure(AppError.NotFound("company"))
+        val companyId = when (val r = currentCompanyId()) {
+            is AppResult.Failure -> return r
+            is AppResult.Success -> r.value
+        }
         val deadline = DeadlineText.parse(draft.deadlineText)?.let(Iso8601::format)
         val args = linkedMapOf<String, Any?>(
             "p_company_id" to companyId,
@@ -388,16 +403,19 @@ class RealCompanyOpportunityRepository(
         return AppResult.Success(items)
     }
 
-    private suspend fun currentCompanyId(): String? {
-        val uid = currentUserId()?.takeIf { it.isNotBlank() } ?: return null
+    private suspend fun currentCompanyId(): AppResult<String> {
+        val uid = currentUserId()?.takeIf { it.isNotBlank() }
+            ?: return AppResult.Failure(AppError.Unauthorized)
         val rows = when (val r = gateway.rows(
             "rest/v1/company_memberships",
             mapOf("select" to "company_id", "user_id" to "eq.$uid", "is_active" to "eq.true", "order" to "created_at.asc", "limit" to "1")
         )) {
-            is AppResult.Failure -> return null
+            is AppResult.Failure -> return r
             is AppResult.Success -> r.value
         }
-        return AppRows.text(rows.firstOrNull(), "company_id")
+        val id = AppRows.text(rows.firstOrNull(), "company_id")
+            ?: return AppResult.Failure(AppError.NotFound("company"))
+        return AppResult.Success(id)
     }
 
     private fun invalid(code: String) = AppResult.Failure(AppError.Validation(code))
