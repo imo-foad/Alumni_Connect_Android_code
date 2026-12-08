@@ -110,30 +110,11 @@ class RealCompanyRepository(
             is AppResult.Success -> r.value
         }
         val row = rows.firstOrNull() ?: return AppResult.Failure(AppError.NotFound("company"))
-        val historyRows = when (val r = gateway.rows(
-            "rest/v1/company_verification_history",
-            mapOf("select" to "new_status,changed_at", "company_id" to "eq.${context.companyId}", "order" to "changed_at.desc", "limit" to "50")
-        )) {
-            is AppResult.Failure -> return r
-            is AppResult.Success -> r.value
-        }
+        // سجل التوثيق مقيّد على مستوى GRANT في الباك إند؛ نعرض حدث الإنشاء الموثّق فقط.
         val name = AppRows.text(row, "name") ?: return malformed()
         val verification = AppRows.text(row, "verification_status") ?: return malformed()
         val createdAt = AppRows.text(row, "created_at") ?: return malformed()
-        val events = buildList {
-            add(VerificationEvent(VerificationEventKind.CREATED, Iso8601.parseMillis(createdAt)))
-            historyRows.forEach { event ->
-                val kind = when (AppRows.text(event, "new_status")) {
-                    "VERIFIED" -> VerificationEventKind.VERIFIED
-                    "REJECTED" -> VerificationEventKind.REJECTED
-                    "SUSPENDED" -> VerificationEventKind.SUSPENDED
-                    "PENDING_REVIEW" -> VerificationEventKind.CREATED
-                    else -> return malformed()
-                }
-                val at = AppRows.text(event, "changed_at") ?: return malformed()
-                add(VerificationEvent(kind, Iso8601.parseMillis(at)))
-            }
-        }
+        val events = listOf(VerificationEvent(VerificationEventKind.CREATED, Iso8601.parseMillis(createdAt)))
         return AppResult.Success(
             CompanyProfile(
                 id = context.companyId,
