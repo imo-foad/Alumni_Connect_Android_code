@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.alumni_connect_ai_redesign.R
+import com.example.alumni_connect_ai_redesign.core.designsystem.component.AppEmptyState
 import com.example.alumni_connect_ai_redesign.core.designsystem.component.AppErrorView
 import com.example.alumni_connect_ai_redesign.core.designsystem.component.AppLoadingIndicator
 import com.example.alumni_connect_ai_redesign.core.designsystem.component.AppTopBar
@@ -86,6 +87,17 @@ fun FacultyAcademicScreen(
                 onRetry = onRetry
             )
 
+            state.isEmpty -> Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                AppEmptyState(
+                    icon = R.drawable.ic_book,
+                    title = appString(R.string.fac_record_empty_title),
+                    body = appString(R.string.fac_record_empty_body)
+                )
+            }
+
             profile != null -> FacultyAcademicContent(profile = profile)
 
             else -> Box(modifier = Modifier.weight(1f))
@@ -122,18 +134,6 @@ private fun ColumnScope.FacultyAcademicContent(profile: FacultyProfile) {
                 FacultyValue(
                     label = appString(R.string.fac_label_title),
                     value = profile.academicTitle.label()
-                ),
-                FacultyValue(
-                    label = appString(R.string.fac_label_college),
-                    value = profile.college
-                ),
-                FacultyValue(
-                    label = appString(R.string.fac_label_degree),
-                    value = profile.degree
-                ),
-                FacultyValue(
-                    label = appString(R.string.fac_label_hired),
-                    value = profile.hiredYear.toString()
                 )
             )
         )
