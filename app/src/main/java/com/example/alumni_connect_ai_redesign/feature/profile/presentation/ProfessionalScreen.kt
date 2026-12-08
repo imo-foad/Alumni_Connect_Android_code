@@ -230,7 +230,10 @@ private fun ProfessionalContent(
             )
             ProfileValueRow(
                 label = appString(R.string.prof_field_year),
-                value = profile.academic.graduationYear.toString(),
+                value = profile.academic.graduationYear
+                    .takeUnless { it == 0 }
+                    ?.toString()
+                    ?: "—",
                 mono = true
             )
             ProfileValueRow(

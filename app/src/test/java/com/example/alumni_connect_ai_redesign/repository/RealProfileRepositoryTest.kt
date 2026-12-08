@@ -74,9 +74,15 @@ class RealProfileRepositoryTest {
         TerminalReport.expectEquals(feature, "Bachelor", professional.academic.degree)
         TerminalReport.step(feature, "professional")
 
-        val student = repo(ScriptedTransport().respond(200, "[]")).loadProfessional()
-        TerminalReport.expectEquals(feature, AppError.Forbidden("GRADUATE_PROFILE_REQUIRED"), failureOf(student))
-        TerminalReport.step(feature, "no graduate row")
+        val student = TerminalReport.expectSuccess(
+            feature,
+            repo(ScriptedTransport().respond(200, "[]")).loadProfessional()
+        )
+        TerminalReport.expectEquals(feature, EmploymentStatus.SEEKING, student.employmentStatus)
+        TerminalReport.expectEquals(feature, "", student.location)
+        TerminalReport.expectEquals(feature, emptySet<WorkMode>(), student.workModes)
+        TerminalReport.expectEquals(feature, 0, student.academic.graduationYear)
+        TerminalReport.step(feature, "missing graduate row has empty professional state")
     }
 
     @Test
@@ -115,6 +121,30 @@ class RealProfileRepositoryTest {
             "an unchanged status keeps the stored value"
         )
         TerminalReport.step(feature, "status not flattened")
+
+        val create = ScriptedTransport()
+            .respond(200, "[]")
+            .respond(201, """[{"profile_id":"$uid"}]""")
+            .respond(200, "[$after]")
+        TerminalReport.expectSuccess(
+            feature,
+            repo(create).saveProfessional(EmploymentStatus.EMPLOYED, "Cairo", setOf(WorkMode.REMOTE))
+        )
+        TerminalReport.expectEquals(feature, "POST", create.requests[1].method)
+        TerminalReport.expectEquals(feature, base + "rest/v1/graduate_profiles", create.requests[1].url)
+        TerminalReport.expectEquals(feature, """{"profile_id":"$uid"}""", create.requests[1].body)
+        TerminalReport.expectEquals(feature, "PATCH", create.requests[2].method)
+        TerminalReport.step(feature, "missing graduate row is created before saving")
+
+        val denied = ScriptedTransport()
+            .respond(200, "[]")
+            .respond(403, """{"code":"42501","message":"permission denied"}""")
+        TerminalReport.expectEquals(
+            feature,
+            AppError.Forbidden(AppError.GRADUATE_PROFILE_CREATE_FORBIDDEN_CODE),
+            failureOf(repo(denied).saveProfessional(EmploymentStatus.EMPLOYED, "Cairo", setOf(WorkMode.REMOTE)))
+        )
+        TerminalReport.step(feature, "denied graduate row creation gets a clear permission error")
     }
 
     @Test
@@ -174,7 +204,7 @@ class RealProfileRepositoryTest {
 
     @Test
     fun careerAndSetCurrentJob() = runBlocking<Unit> {
-        val load = ScriptedTransport().respond(200, careerRows).respond(200, "[" + graduate("EMPLOYED") + "]")
+        val load = ScriptedTransport().respond(200, "[" + graduate("EMPLOYED") + "]").respond(200, careerRows)
         val career = TerminalReport.expectSuccess(feature, repo(load).loadCareer())
         TerminalReport.expectEquals(feature, "Android Developer", career.current?.title)
         TerminalReport.expectEquals(feature, 2025, career.current?.startYear)
@@ -184,12 +214,22 @@ class RealProfileRepositoryTest {
         TerminalReport.expectEquals(feature, EmploymentStatus.EMPLOYED, career.employmentStatus)
         TerminalReport.step(feature, "career")
 
+        val noCareer = TerminalReport.expectSuccess(
+            feature,
+            repo(ScriptedTransport().respond(200, "[]")).loadCareer()
+        )
+        TerminalReport.expectEquals(feature, null, noCareer.current)
+        TerminalReport.expectTrue(feature, noCareer.entries.isEmpty(), "past career entries are empty")
+        TerminalReport.expectEquals(feature, EmploymentStatus.SEEKING, noCareer.employmentStatus)
+        TerminalReport.step(feature, "missing graduate row has empty career state")
+
         val set = ScriptedTransport()
+            .respond(200, "[" + graduate() + "]")
             .respond(200, """{"id":"c-new","job_title":"Android Developer"}""")
-            .respond(200, careerRows)
             .respond(200, "[" + graduate("EMPLOYED") + "]")
+            .respond(200, careerRows)
         TerminalReport.expectSuccess(feature, repo(set).setCurrentJob("Android Developer", "Nile Apps", 2026))
-        TerminalReport.expectEquals(feature, base + "rest/v1/rpc/set_current_job", set.requests[0].url)
+        TerminalReport.expectEquals(feature, base + "rest/v1/rpc/set_current_job", set.requests[1].url)
         TerminalReport.expectEquals(
             feature,
             "{\"p_company_name\":\"Nile Apps\",\"p_job_title\":\"Android Developer\",\"p_start_date\":\"2026-01-01\"}",
@@ -197,13 +237,29 @@ class RealProfileRepositoryTest {
         )
         TerminalReport.step(feature, "set current job")
 
+        val setMissing = ScriptedTransport()
+            .respond(200, "[]")
+            .respond(201, """[{"profile_id":"$uid"}]""")
+            .respond(200, """{"id":"c-new","job_title":"Android Developer"}""")
+            .respond(200, "[" + graduate("EMPLOYED") + "]")
+            .respond(200, careerRows)
+        TerminalReport.expectSuccess(
+            feature,
+            repo(setMissing).setCurrentJob("Android Developer", "Nile Apps", 2026)
+        )
+        TerminalReport.expectEquals(feature, "POST", setMissing.requests[1].method)
+        TerminalReport.expectEquals(feature, base + "rest/v1/rpc/set_current_job", setMissing.requests[2].url)
+        TerminalReport.step(feature, "current job creates a missing graduate row first")
+
         val early = ScriptedTransport().respond(422, """{"code":"PT422","message":"START_BEFORE_PREVIOUS"}""")
         TerminalReport.expectEquals(
             feature,
             AppError.Validation("START_BEFORE_PREVIOUS"),
             failureOf(repo(early).setCurrentJob("A", "B", 2000))
         )
-        val student = ScriptedTransport().respond(403, """{"code":"PT403","message":"GRADUATE_PROFILE_REQUIRED"}""")
+        val student = ScriptedTransport()
+            .respond(200, "[" + graduate() + "]")
+            .respond(403, """{"code":"PT403","message":"GRADUATE_PROFILE_REQUIRED"}""")
         TerminalReport.expectEquals(
             feature,
             AppError.Forbidden("GRADUATE_PROFILE_REQUIRED"),
@@ -217,8 +273,8 @@ class RealProfileRepositoryTest {
         val insert = ScriptedTransport()
             .respond(200, "[" + graduate("EMPLOYED") + "]")
             .respond(201, "")
-            .respond(200, careerRows)
             .respond(200, "[" + graduate("EMPLOYED") + "]")
+            .respond(200, careerRows)
         TerminalReport.expectSuccess(
             feature,
             repo(insert).addPastRole("Intern", "Cairo Soft", 2023, 2025)

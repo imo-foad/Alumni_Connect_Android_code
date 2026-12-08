@@ -12,6 +12,11 @@ package com.example.alumni_connect_ai_redesign.core.common.error
  * وبنستخدمه للتفريعات المنطقية فقط، وممنوع نعرضه للمستخدم.
  */
 sealed class AppError {
+    companion object {
+        /** صلاحية الخادم غير متاحة لإنشاء صف الملف المهني لحساب غير خريج. */
+        const val GRADUATE_PROFILE_CREATE_FORBIDDEN_CODE = "GRADUATE_PROFILE_CREATE_FORBIDDEN"
+    }
+
     /** لا يوجد اتصال بالشبكة أصلاً. */
     data object NoInternet : AppError()
 
