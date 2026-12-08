@@ -47,6 +47,14 @@ import com.example.alumni_connect_ai_redesign.domain.repository.AdminDeletionRep
 import com.example.alumni_connect_ai_redesign.data.repository.FakeAdminPermissionRepository
 import com.example.alumni_connect_ai_redesign.domain.repository.AdminPermissionRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeAdminOwnershipRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminDashboardRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminCompanyReviewRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminIdentityReviewRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminModerationRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminPlatformJobRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminDeletionRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminPermissionRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminOwnershipRepository
 import com.example.alumni_connect_ai_redesign.domain.repository.AdminOwnershipRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCompanyOpportunityRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCompanyRepository
@@ -523,37 +531,50 @@ class DefaultAppContainer(context: Context) : AppContainer {
     }
 
     /** الإدارة (٥١-٥٧): Fakes بحالة DEFAULT. بدّل `scenario` في كل Fake لحالتي EMPTY و ERROR. */
+    /**
+     * الإدارة (٥١-٥٧): كل طابور وقرار محميّ بـRPC يتحقق من دور الأدمن في PostgreSQL.
+     * بنحتفظ بالـFake فقط لما إعداد Supabase مش موجود، بنفس سياسة باقي التطبيق.
+     */
     override val adminDashboardRepository: AdminDashboardRepository by lazy {
-        FakeAdminDashboardRepository(dispatchers = dispatchers)
+        if (supabase == null) FakeAdminDashboardRepository(dispatchers = dispatchers)
+        else RealAdminDashboardRepository(gateway = backend, dispatchers = dispatchers)
     }
 
     override val adminCompanyReviewRepository: AdminCompanyReviewRepository by lazy {
-        FakeAdminCompanyReviewRepository(dispatchers = dispatchers)
+        if (supabase == null) FakeAdminCompanyReviewRepository(dispatchers = dispatchers)
+        else RealAdminCompanyReviewRepository(gateway = backend, dispatchers = dispatchers)
     }
 
     override val adminIdentityReviewRepository: AdminIdentityReviewRepository by lazy {
-        FakeAdminIdentityReviewRepository(dispatchers = dispatchers)
+        if (supabase == null) FakeAdminIdentityReviewRepository(dispatchers = dispatchers)
+        else RealAdminIdentityReviewRepository(gateway = backend, dispatchers = dispatchers)
     }
 
     override val adminModerationRepository: AdminModerationRepository by lazy {
-        FakeAdminModerationRepository(dispatchers = dispatchers)
+        if (supabase == null) FakeAdminModerationRepository(dispatchers = dispatchers)
+        else RealAdminModerationRepository(gateway = backend, dispatchers = dispatchers, clock = clock)
     }
 
     override val adminPlatformJobRepository: AdminPlatformJobRepository by lazy {
-        FakeAdminPlatformJobRepository(dispatchers = dispatchers)
+        if (supabase == null) FakeAdminPlatformJobRepository(dispatchers = dispatchers)
+        else RealAdminPlatformJobRepository(gateway = backend, dispatchers = dispatchers)
     }
 
     override val adminDeletionRepository: AdminDeletionRepository by lazy {
-        FakeAdminDeletionRepository(dispatchers = dispatchers)
+        if (supabase == null) FakeAdminDeletionRepository(dispatchers = dispatchers)
+        else RealAdminDeletionRepository(gateway = backend, dispatchers = dispatchers)
     }
 
     override val adminPermissionRepository: AdminPermissionRepository by lazy {
-        FakeAdminPermissionRepository(dispatchers = dispatchers)
+        if (supabase == null) FakeAdminPermissionRepository(dispatchers = dispatchers)
+        else RealAdminPermissionRepository(gateway = backend, dispatchers = dispatchers, clock = clock)
     }
 
     override val adminOwnershipRepository: AdminOwnershipRepository by lazy {
-        FakeAdminOwnershipRepository(dispatchers = dispatchers)
+        if (supabase == null) FakeAdminOwnershipRepository(dispatchers = dispatchers)
+        else RealAdminOwnershipRepository(gateway = backend, dispatchers = dispatchers, clock = clock)
     }
+
 
     override val languagePreferences: LanguagePreferences by lazy {
         SharedPreferencesLanguagePreferences(

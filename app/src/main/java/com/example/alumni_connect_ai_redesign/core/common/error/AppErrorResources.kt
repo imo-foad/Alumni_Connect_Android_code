@@ -10,17 +10,41 @@ import com.example.alumni_connect_ai_redesign.R
  * والرسالة للمستخدم بتتحوّل في طبقة العرض عن طريق الدالة دي.
  * أي رسالة جديدة لازم تتضاف في `values/strings.xml` و`values-ar/strings.xml` معاً.
  */
+private fun codeKey(code: String?): String = code?.trim()?.uppercase().orEmpty()
+
 @StringRes
 fun AppError.messageRes(): Int = when (this) {
     is AppError.NoInternet -> R.string.error_no_internet
     is AppError.DnsFailure -> R.string.error_dns
     is AppError.ConnectionTimeout -> R.string.error_timeout
     is AppError.ServerUnavailable -> R.string.error_server_unavailable
-    is AppError.Validation -> R.string.error_validation
+    is AppError.Validation -> when (codeKey(this.code)) {
+        "INVALID_INPUT", "UUID", "REASON", "JOB" -> R.string.admin_invalid_input
+        "ADMIN_TARGET_NOT_VERIFIED" -> R.string.admin_target_not_verified
+        else -> R.string.error_validation
+    }
     is AppError.Unauthorized -> R.string.error_unauthorized
-    is AppError.Forbidden -> R.string.error_forbidden
-    is AppError.NotFound -> R.string.error_not_found
-    is AppError.Conflict -> R.string.error_conflict
+    is AppError.Forbidden -> if (this.code.equals("ADMIN_REQUIRED", ignoreCase = true)) {
+        R.string.admin_not_authorized_body
+    } else {
+        R.string.error_forbidden
+    }
+    is AppError.NotFound -> when (codeKey(this.code)) {
+        "ACCOUNT_DELETION_REQUEST_NOT_FOUND", "SOCIAL_REPORT_NOT_FOUND",
+        "SOCIAL_CONTENT_NOT_FOUND", "IDENTITY_NOT_FOUND", "COMPANY_NOT_FOUND",
+        "COMPANY_OWNER_NOT_FOUND", "MEMBERSHIP_NOT_FOUND", "USER_NOT_FOUND",
+        "OPPORTUNITY_NOT_FOUND", "SOCIAL_MODERATION_EVENT_NOT_FOUND" -> R.string.admin_item_not_found
+        else -> R.string.error_not_found
+    }
+    is AppError.Conflict -> when (codeKey(this.code)) {
+        "LAST_ACTIVE_ADMIN" -> R.string.admin_last_active
+        "ADMIN_ACCOUNT_REQUIRES_MANUAL_TRANSFER" -> R.string.admin_manual_transfer
+        "ACCOUNT_DELETION_REQUEST_NOT_REVIEWABLE" -> R.string.admin_deletion_not_reviewable
+        "SOCIAL_CONTENT_ALREADY_VISIBLE" -> R.string.admin_content_already_visible
+        "OPPORTUNITY_NOT_EDITABLE", "OPPORTUNITY_NOT_OPEN",
+        "SOCIAL_REPORT_ALREADY_REVIEWED" -> R.string.admin_state_changed
+        else -> R.string.error_conflict
+    }
     is AppError.RateLimited -> R.string.error_rate_limited
     is AppError.ServerError -> R.string.error_server
     is AppError.MalformedResponse -> R.string.error_malformed_response
