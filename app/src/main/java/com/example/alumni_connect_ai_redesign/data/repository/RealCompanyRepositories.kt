@@ -396,12 +396,17 @@ class RealCompanyOpportunityRepository(
 
 class RealApplicantRepository(
     private val gateway: BackendGateway,
-    private val clock: AppClock
+    private val clock: AppClock,
+    private val currentUserId: suspend () -> String?
 ) : ApplicantRepository {
     override suspend fun loadApplicants(filter: ApplicantFilter, page: PageRequest): AppResult<Page<ApplicantSummary>> {
+        val companyId = when (val r = currentCompanyId()) {
+            is AppResult.Failure -> return r
+            is AppResult.Success -> r.value
+        }
         val rows = when (val r = gateway.rows(
             "rest/v1/applications",
-            mapOf("select" to "id,opportunity_id,applied_at,status,opportunities(title,company_id)", "order" to "applied_at.desc", "limit" to (page.limit + 1).toString(), "offset" to (page.cursor?.toIntOrNull() ?: 0).toString())
+            mapOf("select" to "id,opportunity_id,applied_at,status,opportunities(title,company_id)", "opportunities.company_id" to "eq.$companyId", "order" to "applied_at.desc", "limit" to (page.limit + 1).toString(), "offset" to (page.cursor?.toIntOrNull() ?: 0).toString())
         )) {
             is AppResult.Failure -> return r
             is AppResult.Success -> r.value
@@ -433,6 +438,23 @@ class RealApplicantRepository(
         val row = rows.firstOrNull() ?: return AppResult.Failure(AppError.NotFound("application"))
         val opportunity = AppRows.child(row, "opportunities")
         val companyId = AppRows.text(opportunity, "company_id") ?: return AppResult.Failure(AppError.Forbidden("not_company_application"))
+        val uid = currentUserId()?.takeIf { it.isNotBlank() } ?: return AppResult.Failure(AppError.Unauthorized)
+        val membership = when (val r = gateway.rows(
+            "rest/v1/company_memberships",
+            mapOf("select" to "role", "company_id" to "eq.$companyId", "user_id" to "eq.$uid", "is_active" to "eq.true", "limit" to "1")
+        )) {
+            is AppResult.Failure -> return r
+            is AppResult.Success -> r.value.firstOrNull()
+        } ?: return AppResult.Failure(AppError.Forbidden("company_membership_required"))
+        val role = AppRows.text(membership, "role") ?: return malformedDetail()
+        val companyState = when (val r = gateway.rows(
+            "rest/v1/companies",
+            mapOf("select" to "verification_status", "id" to "eq.$companyId", "limit" to "1")
+        )) {
+            is AppResult.Failure -> return r
+            is AppResult.Success -> r.value.firstOrNull()
+        } ?: return AppResult.Failure(AppError.NotFound("company"))
+        val verified = AppRows.text(companyState, "verification_status") == "VERIFIED"
         if (AppRows.text(row, "status") == "WITHDRAWN") {
             return AppResult.Failure(AppError.NotFound("active_application"))
         }
@@ -464,7 +486,7 @@ class RealApplicantRepository(
                 cv = null,
                 history = history,
                 allowedNext = allowedNext(status),
-                canDecide = status !in setOf(ApplicantStatus.ACCEPTED, ApplicantStatus.REJECTED)
+                canDecide = role != "VIEWER" && verified && status !in setOf(ApplicantStatus.ACCEPTED, ApplicantStatus.REJECTED)
             )
         )
     }
@@ -484,6 +506,20 @@ class RealApplicantRepository(
         )
         if (updated is AppResult.Failure) return updated
         return loadApplicant(applicantId)
+    }
+
+    private suspend fun currentCompanyId(): AppResult<String> {
+        val uid = currentUserId()?.takeIf { it.isNotBlank() } ?: return AppResult.Failure(AppError.Unauthorized)
+        val rows = when (val r = gateway.rows(
+            "rest/v1/company_memberships",
+            mapOf("select" to "company_id", "user_id" to "eq.$uid", "is_active" to "eq.true", "order" to "created_at.asc", "limit" to "1")
+        )) {
+            is AppResult.Failure -> return r
+            is AppResult.Success -> r.value
+        }
+        val id = AppRows.text(rows.firstOrNull(), "company_id")
+            ?: return AppResult.Failure(AppError.NotFound("company"))
+        return AppResult.Success(id)
     }
 
     private fun statusFromBackend(value: String): ApplicantStatus = when (value) {
