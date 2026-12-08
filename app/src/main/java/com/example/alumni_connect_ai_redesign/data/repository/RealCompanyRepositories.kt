@@ -463,7 +463,7 @@ class RealApplicantRepository(
     override suspend fun loadApplicant(applicantId: String): AppResult<ApplicantDetail> {
         val rows = when (val r = gateway.rows(
             "rest/v1/applications",
-            mapOf("select" to "id,opportunity_id,applied_at,status,opportunities(title,company_id)", "id" to "eq.$applicantId", "limit" to "1")
+            mapOf("select" to "id,opportunity_id,applied_at,status,status_source,opportunities(title,company_id)", "id" to "eq.$applicantId", "limit" to "1")
         )) {
             is AppResult.Failure -> return r
             is AppResult.Success -> r.value
