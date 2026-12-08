@@ -575,7 +575,7 @@ class RealAdminOwnershipRepository(
         }
         val function = when (kind) {
             OwnershipKind.OWNER -> "transfer_company_membership_ownership"
-            OwnershipKind.CREATOR -> "transfer_company_creator"
+            OwnershipKind.CREATOR -> "transfer_company_creator_profile"
         }
         val result = gateway.rpcJson(function, body).getOrReturn { return it }
         if (result != true) {
@@ -636,6 +636,13 @@ private fun singleRow(value: Any?): Map<String, Any?> {
     val rows = AppRows.rows(value)
     if (rows != null) return rows.singleOrNull() ?: malformed()
     return com.example.alumni_connect_ai_redesign.core.json.MiniJson.asObject(value) ?: malformed()
+}
+
+private fun moderationReasonCode(value: String): String = when (value.uppercase()) {
+    "SPAM" -> "spam"
+    "HARASSMENT" -> "harassment"
+    "HATE_OR_VIOLENCE", "THREATS", "SCAM", "PRIVACY", "INAPPROPRIATE", "OTHER" -> "other"
+    else -> malformed()
 }
 
 private fun requiredText(row: Map<String, Any?>, key: String): String =

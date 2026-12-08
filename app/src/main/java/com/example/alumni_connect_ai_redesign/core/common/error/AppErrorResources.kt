@@ -21,6 +21,8 @@ fun AppError.messageRes(): Int = when (this) {
     is AppError.Validation -> when (codeKey(this.code)) {
         "INVALID_INPUT", "UUID", "REASON", "JOB" -> R.string.admin_invalid_input
         "ADMIN_TARGET_NOT_VERIFIED" -> R.string.admin_target_not_verified
+        "OPPORTUNITY_NOT_DRAFT", "OPPORTUNITY_NOT_EDITABLE", "OPPORTUNITY_NOT_OPEN",
+        "COMPANY_NOT_VERIFIED" -> R.string.admin_state_changed
         else -> R.string.error_validation
     }
     is AppError.Unauthorized -> R.string.error_unauthorized
@@ -33,6 +35,7 @@ fun AppError.messageRes(): Int = when (this) {
         "ACCOUNT_DELETION_REQUEST_NOT_FOUND", "SOCIAL_REPORT_NOT_FOUND",
         "SOCIAL_CONTENT_NOT_FOUND", "IDENTITY_NOT_FOUND", "COMPANY_NOT_FOUND",
         "COMPANY_OWNER_NOT_FOUND", "MEMBERSHIP_NOT_FOUND", "USER_NOT_FOUND",
+        "ADMIN_MEMBERSHIP_NOT_FOUND",
         "OPPORTUNITY_NOT_FOUND", "SOCIAL_MODERATION_EVENT_NOT_FOUND" -> R.string.admin_item_not_found
         else -> R.string.error_not_found
     }
