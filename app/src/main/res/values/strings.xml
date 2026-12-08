@@ -715,6 +715,7 @@
     <string name="fac_title_associate">Associate professor</string>
     <string name="fac_title_assistant">Assistant professor</string>
     <string name="fac_title_lecturer">Lecturer</string>
+    <string name="fac_title_assistant_lecturer">Assistant lecturer</string>
     <string name="fac_title_teaching_assistant">Teaching assistant</string>
     <string name="fac_record_hint">Academic data linked to your faculty account · read only.</string>
     <string name="fac_record_empty_title">No academic record found</string>
