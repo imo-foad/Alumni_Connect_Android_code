@@ -259,9 +259,13 @@ class RealCompanyOpportunityRepository(
     }
 
     override suspend fun loadOpportunity(opportunityId: String): AppResult<CompanyOpportunity> {
+        val companyId = when (val r = currentCompanyId()) {
+            is AppResult.Failure -> return r
+            is AppResult.Success -> r.value
+        }
         val rows = when (val r = gateway.rows(
             "rest/v1/opportunities",
-            mapOf("select" to "id,type,title,status,description,deadline,requires_cv,job_details(employment_type)", "id" to "eq.$opportunityId", "limit" to "1")
+            mapOf("select" to "id,type,title,status,description,deadline,requires_cv,job_details(employment_type)", "id" to "eq.$opportunityId", "company_id" to "eq.$companyId", "limit" to "1")
         )) {
             is AppResult.Failure -> return r
             is AppResult.Success -> r.value
@@ -275,6 +279,7 @@ class RealCompanyOpportunityRepository(
 
     override suspend fun createOpportunity(draft: CompanyOpportunityDraft, publish: Boolean): AppResult<CompanyOpportunity> {
         if (draft.kind == OpportunityKind.PROGRAM) return invalid("company_program_not_supported")
+        if (publish && draft.kind != OpportunityKind.JOB) return invalid("internship_draft_only")
         val companyId = when (val r = currentCompanyId()) {
             is AppResult.Failure -> return r
             is AppResult.Success -> r.value
@@ -434,7 +439,7 @@ class RealApplicantRepository(
         }
         val rows = when (val r = gateway.rows(
             "rest/v1/applications",
-            mapOf("select" to "id,opportunity_id,applied_at,status,opportunities(title,company_id)", "opportunities.company_id" to "eq.$companyId", "order" to "applied_at.desc", "limit" to (page.limit + 1).toString(), "offset" to (page.cursor?.toIntOrNull() ?: 0).toString())
+            mapOf("select" to "id,opportunity_id,applied_at,status,status_source,opportunities(title,company_id)", "opportunities.company_id" to "eq.$companyId", "order" to "applied_at.desc", "limit" to (page.limit + 1).toString(), "offset" to (page.cursor?.toIntOrNull() ?: 0).toString())
         )) {
             is AppResult.Failure -> return r
             is AppResult.Success -> r.value
@@ -514,7 +519,7 @@ class RealApplicantRepository(
                 cv = null,
                 history = history,
                 allowedNext = allowedNext(status),
-                canDecide = role != "VIEWER" && verified && status !in setOf(ApplicantStatus.ACCEPTED, ApplicantStatus.REJECTED)
+                canDecide = role != "VIEWER" && verified && AppRows.text(row, "status_source") != "SEED_SAMPLE" && status !in setOf(ApplicantStatus.ACCEPTED, ApplicantStatus.REJECTED)
             )
         )
     }
