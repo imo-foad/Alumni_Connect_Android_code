@@ -47,13 +47,6 @@ class RealCompanyRepository(
             is AppResult.Failure -> return r
             is AppResult.Success -> r.value
         }
-        val newApplicants = when (val r = gateway.rows(
-            "rest/v1/applications",
-            mapOf("select" to "id", "status" to "eq.SUBMITTED", "limit" to "500")
-        )) {
-            is AppResult.Failure -> return r
-            is AppResult.Success -> r.value
-        }
         val ownedOpportunityIds = opportunities.mapNotNull { AppRows.text(it, "id") }.toSet()
         val scopedNew = if (ownedOpportunityIds.isEmpty()) 0 else {
             val apps = when (val r = gateway.rows(
@@ -386,7 +379,7 @@ class RealApplicantRepository(
     override suspend fun loadApplicants(filter: ApplicantFilter, page: PageRequest): AppResult<Page<ApplicantSummary>> {
         val rows = when (val r = gateway.rows(
             "rest/v1/applications",
-            mapOf("select" to "id,opportunity_id,created_at,status,opportunities(title,company_id)", "order" to "created_at.desc", "limit" to (page.limit + 1).toString(), "offset" to (page.cursor?.toIntOrNull() ?: 0).toString())
+            mapOf("select" to "id,opportunity_id,applied_at,status,opportunities(title,company_id)", "order" to "created_at.desc", "limit" to (page.limit + 1).toString(), "offset" to (page.cursor?.toIntOrNull() ?: 0).toString())
         )) {
             is AppResult.Failure -> return r
             is AppResult.Success -> r.value
@@ -398,7 +391,7 @@ class RealApplicantRepository(
             if (!filter.matches(status)) continue
             val id = AppRows.text(row, "id") ?: return malformedPage()
             val title = AppRows.text(AppRows.child(row, "opportunities"), "title") ?: "فرصة"
-            val created = AppRows.text(row, "created_at") ?: return malformedPage()
+            val created = AppRows.text(row, "applied_at") ?: return malformedPage()
             summaries += ApplicantSummary(id, (page.cursor?.toIntOrNull() ?: 0) + index + 1, title, ApplicantMapper.ageDays(Iso8601.parseMillis(created), clock.nowEpochSeconds() * 1000), status)
         }
         val hasMore = summaries.size > page.limit
@@ -409,7 +402,7 @@ class RealApplicantRepository(
     override suspend fun loadApplicant(applicantId: String): AppResult<ApplicantDetail> {
         val rows = when (val r = gateway.rows(
             "rest/v1/applications",
-            mapOf("select" to "id,opportunity_id,created_at,status,opportunities(title,company_id)", "id" to "eq.$applicantId", "limit" to "1")
+            mapOf("select" to "id,opportunity_id,applied_at,status,opportunities(title,company_id)", "id" to "eq.$applicantId", "limit" to "1")
         )) {
             is AppResult.Failure -> return r
             is AppResult.Success -> r.value
@@ -418,10 +411,10 @@ class RealApplicantRepository(
         val opportunity = AppRows.child(row, "opportunities")
         val companyId = AppRows.text(opportunity, "company_id") ?: return AppResult.Failure(AppError.Forbidden("not_company_application"))
         val status = statusFromBackend(AppRows.text(row, "status") ?: return malformedDetail())
-        val created = AppRows.text(row, "created_at") ?: return malformedDetail()
+        val created = AppRows.text(row, "applied_at") ?: return malformedDetail()
         val historyRows = when (val r = gateway.rows(
             "rest/v1/application_status_history",
-            mapOf("select" to "old_status,new_status,created_at,changed_at", "application_id" to "eq.$applicantId", "order" to "created_at.asc", "limit" to "100")
+            mapOf("select" to "old_status,new_status,changed_at", "application_id" to "eq.$applicantId", "order" to "created_at.asc", "limit" to "100")
         )) {
             is AppResult.Failure -> return r
             is AppResult.Success -> r.value
@@ -430,7 +423,7 @@ class RealApplicantRepository(
             add(ApplicantEvent(null, Iso8601.parseMillis(created)))
             historyRows.forEach { event ->
                 val newStatus = AppRows.text(event, "new_status") ?: return malformedDetail()
-                val at = AppRows.text(event, "changed_at") ?: AppRows.text(event, "created_at") ?: return malformedDetail()
+                val at = AppRows.text(event, "changed_at") ?: return malformedDetail()
                 add(ApplicantEvent(statusFromBackend(newStatus), Iso8601.parseMillis(at)))
             }
         }
@@ -469,6 +462,10 @@ class RealApplicantRepository(
 
     private fun statusFromBackend(value: String): ApplicantStatus = when (value) {
         "SUBMITTED" -> ApplicantStatus.NEW
+        "SAMPLE_UNDER_REVIEW" -> ApplicantStatus.REVIEW
+        "SAMPLE_INTERVIEW" -> ApplicantStatus.INTERVIEW
+        "SAMPLE_ACCEPTED" -> ApplicantStatus.ACCEPTED
+        "SAMPLE_REJECTED" -> ApplicantStatus.REJECTED
         "UNDER_REVIEW" -> ApplicantStatus.REVIEW
         "SHORTLISTED" -> ApplicantStatus.SHORTLISTED
         "INTERVIEW" -> ApplicantStatus.INTERVIEW
