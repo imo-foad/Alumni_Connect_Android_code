@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- debug فقط: أي HTTP محلي (إيمولاتور أو موبايل على نفس الشبكة).
+         نسخة release مش بتقرأ الملف ده، فتفضل HTTPS بس. -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

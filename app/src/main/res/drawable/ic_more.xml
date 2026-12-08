@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- أيقونة من نظام التصميم نفسه (رمز #i-more): إطار ٢٤×٢٤، واللون من الكود عبر tint. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M4.25 12a1.35 1.35 0 1 0 2.7 0 1.35 1.35 0 1 0-2.7 0z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M10.65 12a1.35 1.35 0 1 0 2.7 0 1.35 1.35 0 1 0-2.7 0z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M17.049999999999997 12a1.35 1.35 0 1 0 2.7 0 1.35 1.35 0 1 0-2.7 0z" />
+</vector>

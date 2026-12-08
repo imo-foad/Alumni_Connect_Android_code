@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- أيقونة من نظام التصميم نفسه (رمز #i-bubble): إطار ٢٤×٢٤ وسماكة ١.٦، واللون من الكود عبر tint. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M20.4 11.9c0 3.9-3.8 7.1-8.4 7.1-1 0-1.9-.1-2.8-.4L5 20.4l1.3-3.4a6.7 6.7 0 0 1-2.7-5.1c0-3.9 3.8-7.1 8.4-7.1s8.4 3.2 8.4 7.1z" />
+</vector>

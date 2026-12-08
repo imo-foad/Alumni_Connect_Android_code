@@ -1,0 +1,217 @@
+package com.example.alumni_connect_ai_redesign.feature.verify.presentation
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.alumni_connect_ai_redesign.core.common.AppResult
+import com.example.alumni_connect_ai_redesign.core.common.error.AppError
+import com.example.alumni_connect_ai_redesign.domain.model.EmailVerificationStatus
+import com.example.alumni_connect_ai_redesign.domain.repository.AuthRepository
+import com.example.alumni_connect_ai_redesign.feature.verify.domain.VerifyFormat
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** أقصى عدد محاولات لإعادة إرسال رسالة التأكيد — نفس رقم التصميم. */
+const val VERIFY_MAX_RESEND_ATTEMPTS = 5
+
+/** رسالة قصيرة تحت زر إعادة الإرسال. */
+sealed interface VerifyMessage {
+    /** الفحص رجع "لسه معلّق" — البريد ما اتأكّدش. */
+    data object StillPending : VerifyMessage
+
+    /** الإرسال نجح وبدأت المهلة. */
+    data object Resent : VerifyMessage
+
+    /** خلصت المحاولات المسموحة. */
+    data object AttemptsExhausted : VerifyMessage
+
+    /** فشل تاني (شبكة، خادم...) بنصه المترجم. */
+    data class Failure(val error: AppError) : VerifyMessage
+}
+
+/**
+ * حالة شاشة ٠٥ (بانتظار فتح رابط التأكيد).
+ *
+ * [resendSecondsLeft] هي المهلة اللي بترجع من الخادم بعد كل إرسال، وبتنقص
+ * ثانية كل ثانية لحد ما توصل صفر — الزر بيفضل مقفول في خلالها.
+ */
+data class VerifyUiState(
+    val email: String = "",
+    val maskedEmail: String = "",
+    val status: EmailVerificationStatus = EmailVerificationStatus.PENDING,
+    val confirmedAtEpochMillis: Long? = null,
+    val isChecking: Boolean = false,
+    val isResending: Boolean = false,
+    val resendSecondsLeft: Int = 0,
+    val resendAttemptsLeft: Int = VERIFY_MAX_RESEND_ATTEMPTS,
+    val message: VerifyMessage? = null,
+    /** بتتحول لـ true لما الفحص يرجع "مؤكَّد" — الشاشة بتنتقل وقتها. */
+    val navigateToConfirmed: Boolean = false
+) {
+    /** الزر بيتفتح بعد انتهاء المهلة، وبشرط إن فيه محاولات متبقية. */
+    val canResend: Boolean
+        get() = !isResending && resendSecondsLeft == 0 && resendAttemptsLeft > 0
+}
+
+/**
+ * ViewModel شاشة ٠٥.
+ *
+ * 1. "رجعت من البريد · تحقّق من الحالة" → [checkStatus]: فحص عند الخادم،
+ *    سبينر على الزر، ولو رجع "مؤكَّد" بنعلن الانتقال لشاشة ٠٦.
+ * 2. "إعادة إرسال الرابط" → [resend]: طلب صريح، وبعده مهلة تنازلية من الخادم،
+ *    ومحدودية عدد المحاولات.
+ *
+ * الشاشة نفسها مش عارفة مستودع ولا شبكة — كل التعامل هنا.
+ */
+class VerifyViewModel(
+    private val authRepository: AuthRepository,
+    private val email: String
+) : ViewModel() {
+
+    private val mutableState = MutableStateFlow(
+        VerifyUiState(email = email, maskedEmail = VerifyFormat.maskEmail(email))
+    )
+    val state: StateFlow<VerifyUiState> = mutableState.asStateFlow()
+
+    private var countdownJob: Job? = null
+
+    fun checkStatus() {
+        if (mutableState.value.isChecking) return
+        mutableState.update { it.copy(isChecking = true, message = null) }
+
+        viewModelScope.launch {
+            when (val result = authRepository.checkEmailVerification(email)) {
+                is AppResult.Success -> {
+                    val verification = result.value
+                    val confirmed = verification.status == EmailVerificationStatus.CONFIRMED
+                    mutableState.update {
+                        it.copy(
+                            isChecking = false,
+                            status = verification.status,
+                            confirmedAtEpochMillis = verification.confirmedAtEpochMillis,
+                            navigateToConfirmed = confirmed,
+                            message = if (confirmed) null else VerifyMessage.StillPending
+                        )
+                    }
+                }
+
+                is AppResult.Failure -> mutableState.update {
+                    it.copy(isChecking = false, message = VerifyMessage.Failure(result.error))
+                }
+            }
+        }
+    }
+
+    fun resend() {
+        val current = mutableState.value
+        if (!current.canResend) return
+        mutableState.update { it.copy(isResending = true, message = null) }
+
+        viewModelScope.launch {
+            when (val result = authRepository.resendVerificationEmail(email)) {
+                is AppResult.Success -> {
+                    val outcome = result.value
+                    mutableState.update {
+                        it.copy(
+                            isResending = false,
+                            resendAttemptsLeft = outcome.attemptsLeft,
+                            message = VerifyMessage.Resent
+                        )
+                    }
+                    startCountdown(outcome.retryAfterSeconds)
+                }
+
+                is AppResult.Failure -> {
+                    val error = result.error
+                    mutableState.update {
+                        it.copy(
+                            isResending = false,
+                            message = if (error is AppError.Validation) {
+                                VerifyMessage.AttemptsExhausted
+                            } else {
+                                VerifyMessage.Failure(error)
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /** المهلة التنازلية — كل ثانية بتنقص، ولما توصل صفر الزر بيتفتح. */
+    private fun startCountdown(seconds: Int) {
+        countdownJob?.cancel()
+        mutableState.update { it.copy(resendSecondsLeft = seconds) }
+        countdownJob = viewModelScope.launch {
+            var left = seconds
+            while (left > 0) {
+                delay(1_000L)
+                left -= 1
+                mutableState.update { it.copy(resendSecondsLeft = left) }
+            }
+        }
+    }
+
+    override fun onCleared() {
+        countdownJob?.cancel()
+        super.onCleared()
+    }
+}
+
+/**
+ * حالة شاشة ٠٦ (تم تأكيد البريد).
+ *
+ * [confirmedDate] جاهزة للعرض (`٣٠ نوفمبر ٢٠٢٦`)، وبتتنسّق هنا مش في الشاشة.
+ */
+data class VerifiedUiState(
+    val maskedEmail: String = "",
+    val confirmedDate: String? = null,
+    val isLoading: Boolean = true,
+    val error: AppError? = null
+)
+
+/**
+ * ViewModel شاشة ٠٦ — بتقرأ وقت التأكيد من المستودع مرة واحدة عند الفتح،
+ * عشان التاريخ المعروض يبقى من الخادم مش من الشاشة.
+ */
+class VerifiedViewModel(
+    private val authRepository: AuthRepository,
+    private val email: String
+) : ViewModel() {
+
+    private val mutableState = MutableStateFlow(
+        VerifiedUiState(maskedEmail = VerifyFormat.maskEmail(email))
+    )
+    val state: StateFlow<VerifiedUiState> = mutableState.asStateFlow()
+
+    init {
+        load()
+    }
+
+    fun load() {
+        mutableState.update { it.copy(isLoading = true, error = null) }
+        viewModelScope.launch {
+            when (val result = authRepository.checkEmailVerification(email)) {
+                is AppResult.Success -> {
+                    val confirmedAt = result.value.confirmedAtEpochMillis
+                    mutableState.update {
+                        it.copy(
+                            isLoading = false,
+                            confirmedDate = confirmedAt?.let { millis ->
+                                VerifyFormat.confirmationDate(millis)
+                            }
+                        )
+                    }
+                }
+
+                is AppResult.Failure -> mutableState.update {
+                    it.copy(isLoading = false, error = result.error)
+                }
+            }
+        }
+    }
+}
