@@ -24,6 +24,7 @@ object FacultyMapper {
             "associate_professor" -> AcademicTitle.ASSOCIATE_PROFESSOR
             "assistant_professor" -> AcademicTitle.ASSISTANT_PROFESSOR
             "lecturer" -> AcademicTitle.LECTURER
+            "assistant_lecturer" -> AcademicTitle.ASSISTANT_LECTURER
             "teaching_assistant" -> AcademicTitle.TEACHING_ASSISTANT
             else -> throw TransportFailure(TransportError.Parse)
         },
