@@ -716,7 +716,9 @@
     <string name="fac_title_assistant">Assistant professor</string>
     <string name="fac_title_lecturer">Lecturer</string>
     <string name="fac_title_teaching_assistant">Teaching assistant</string>
-    <string name="fac_record_hint">Synthetic data, read only.</string>
+    <string name="fac_record_hint">Academic data linked to your faculty account · read only.</string>
+    <string name="fac_record_empty_title">No academic record found</string>
+    <string name="fac_record_empty_body">No faculty academic record is linked to this account. Contact the institute administration to have your academic details registered.</string>
     <string name="fac_section_access">Access</string>
     <string name="fac_access_community">Community</string>
     <string name="fac_access_community_sub">Posts and comments</string>
@@ -734,8 +736,8 @@
     <string name="fac_project_status_done">Completed</string>
     <string name="fac_approve_dialog_title">Approve project completion?</string>
     <string name="fac_approve_dialog_body">%1$s will be marked completed, and students will see that on the platform.</string>
-    <string name="fac_projects_empty_title">Coming soon</string>
-    <string name="fac_projects_empty_body">Project supervision is coming in a later version.</string>
+    <string name="fac_projects_empty_title">No supervised projects yet</string>
+    <string name="fac_projects_empty_body">Graduation projects assigned to your faculty account will appear here.</string>
     <string name="fac_projects_load_more">More</string>
     <string name="identity_kind_admin">Admin</string>
 
