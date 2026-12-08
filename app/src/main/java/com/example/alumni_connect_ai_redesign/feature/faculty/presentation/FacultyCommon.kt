@@ -181,6 +181,7 @@ fun AcademicTitle.label(): String = appString(
         AcademicTitle.ASSOCIATE_PROFESSOR -> R.string.fac_title_associate
         AcademicTitle.ASSISTANT_PROFESSOR -> R.string.fac_title_assistant
         AcademicTitle.LECTURER -> R.string.fac_title_lecturer
+        AcademicTitle.ASSISTANT_LECTURER -> R.string.fac_title_assistant_lecturer
         AcademicTitle.TEACHING_ASSISTANT -> R.string.fac_title_teaching_assistant
     }
 )
