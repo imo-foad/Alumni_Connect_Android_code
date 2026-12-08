@@ -105,10 +105,35 @@ class RealFacultyRepository(
             return AppResult.Failure(AppError.NotFound(PROJECT_NOT_FOUND_CODE))
         }
 
-        // العقد الحالي يرجّع القائمة بعد الاعتماد، مع قراءة كل العناصر في صفحة واحدة.
-        return when (val refreshed = loadProjects(PageRequest(limit = MAX_PAGE_SIZE))) {
-            is AppResult.Success -> AppResult.Success(refreshed.value.items)
-            is AppResult.Failure -> AppResult.Failure(refreshed.error)
+        // عقد approveProject يرجّع القائمة كاملة؛ نجمع الصفحات بعد التحديث بدل إسقاط ما بعد أول 100 مشروع.
+        return loadAllProjects()
+    }
+
+    private suspend fun loadAllProjects(): AppResult<List<FacultyProject>> {
+        val result = mutableListOf<FacultyProject>()
+        val visitedCursors = mutableSetOf<String>()
+        var cursor: String? = null
+        var pageCount = 0
+
+        while (true) {
+            if (++pageCount > MAX_PAGE_COUNT) {
+                return AppResult.Failure(AppError.MalformedResponse)
+            }
+
+            val page = when (val loaded = loadProjects(PageRequest(cursor = cursor, limit = MAX_PAGE_SIZE))) {
+                is AppResult.Success -> loaded.value
+                is AppResult.Failure -> return AppResult.Failure(loaded.error)
+            }
+            result += page.items
+
+            if (!page.hasMore) return AppResult.Success(result)
+
+            val nextCursor = page.nextCursor
+                ?: return AppResult.Failure(AppError.MalformedResponse)
+            if (!visitedCursors.add(nextCursor)) {
+                return AppResult.Failure(AppError.MalformedResponse)
+            }
+            cursor = nextCursor
         }
     }
 
@@ -182,5 +207,6 @@ class RealFacultyRepository(
         const val PROJECT_NOT_FOUND_CODE = "FACULTY_PROJECT_NOT_FOUND"
         const val INVALID_PAGE_CODE = "FACULTY_PROJECT_PAGE_INVALID"
         const val MAX_PAGE_SIZE = 100
+        const val MAX_PAGE_COUNT = 100
     }
 }
