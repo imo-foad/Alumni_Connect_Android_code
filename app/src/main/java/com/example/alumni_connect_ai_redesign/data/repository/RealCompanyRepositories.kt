@@ -264,27 +264,36 @@ class RealCompanyOpportunityRepository(
     override suspend fun createOpportunity(draft: CompanyOpportunityDraft, publish: Boolean): AppResult<CompanyOpportunity> {
         if (draft.kind == OpportunityKind.PROGRAM) return invalid("company_program_not_supported")
         val companyId = currentCompanyId() ?: return AppResult.Failure(AppError.NotFound("company"))
-        val employmentType = if (draft.kind == OpportunityKind.INTERNSHIP) "INTERNSHIP" else "FULL_TIME"
         val deadline = DeadlineText.parse(draft.deadlineText)?.let(Iso8601::format)
-        val created = gateway.rpcRow(
-            "create_company_job",
-            mapOf(
-                "p_company_id" to companyId,
-                "p_title" to draft.title.trim(),
-                "p_description" to draft.description.trim(),
-                "p_location" to null,
-                "p_attendance_mode" to "ONSITE",
-                "p_deadline" to deadline,
-                "p_employment_type" to employmentType,
-                "p_experience_level" to "FRESH_GRADUATE"
-            )
+        val args = linkedMapOf<String, Any?>(
+            "p_company_id" to companyId,
+            "p_title" to draft.title.trim(),
+            "p_description" to draft.description.trim(),
+            "p_location" to null,
+            "p_attendance_mode" to "ONSITE",
+            "p_deadline" to deadline,
+            "p_experience_level" to "FRESH_GRADUATE"
         )
+        val created = if (draft.kind == OpportunityKind.INTERNSHIP) {
+            gateway.rpcRow("create_company_internship", args)
+        } else {
+            gateway.rpcRow(
+                "create_company_job",
+                args + ("p_employment_type" to "FULL_TIME")
+            )
+        }
         val row = when (created) {
             is AppResult.Failure -> return created
             is AppResult.Success -> created.value
         }
         val id = AppRows.text(row, "id") ?: return malformed()
-        // قاعدة السيرفر تخلق الفرصة كمسودة. requires_cv لا يدخل في RPC الحالي؛ لا ندّعي حفظه.
+        if (draft.requiresCv) {
+            val requirement = gateway.rpcRow(
+                "set_opportunity_cv_requirement",
+                mapOf("p_opportunity_id" to id, "p_required" to true)
+            )
+            if (requirement is AppResult.Failure) return requirement
+        }
         if (publish) {
             if (draft.kind != OpportunityKind.JOB) return invalid("internship_draft_only")
             val published = gateway.rpcRow("publish_company_job", mapOf("p_opportunity_id" to id))
@@ -307,6 +316,11 @@ class RealCompanyOpportunityRepository(
             )
         )
         if (updated is AppResult.Failure) return updated
+        val requirement = gateway.rpcRow(
+            "set_opportunity_cv_requirement",
+            mapOf("p_opportunity_id" to opportunityId, "p_required" to draft.requiresCv)
+        )
+        if (requirement is AppResult.Failure) return requirement
         return loadOpportunity(opportunityId)
     }
 
