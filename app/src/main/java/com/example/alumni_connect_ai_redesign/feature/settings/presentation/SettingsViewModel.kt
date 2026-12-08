@@ -70,7 +70,14 @@ class SettingsViewModel(
                 }
 
                 is AppResult.Failure -> mutableState.update {
-                    it.copy(isLoading = false, privacy = null, error = result.error)
+                    val failure = result.error
+                    // حساب من غير صف خريج (هيئة تدريس): مفيش مفاتيح خصوصية،
+                    // فبنخفي قسم الخصوصية بدل ما الشاشة كلها تبقى خطأ.
+                    if (failure is AppError.Forbidden && failure.code == GRADUATE_REQUIRED_CODE) {
+                        it.copy(isLoading = false, privacy = null, error = null)
+                    } else {
+                        it.copy(isLoading = false, privacy = null, error = failure)
+                    }
                 }
             }
         }
@@ -176,5 +183,9 @@ class SettingsViewModel(
 
     fun onNoticeShown() {
         mutableState.update { it.copy(notice = null) }
+    }
+
+    private companion object {
+        const val GRADUATE_REQUIRED_CODE = "GRADUATE_PROFILE_REQUIRED"
     }
 }

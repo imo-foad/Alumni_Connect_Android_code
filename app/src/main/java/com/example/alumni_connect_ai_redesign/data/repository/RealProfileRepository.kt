@@ -43,7 +43,7 @@ class RealProfileRepository(
             mapOf("select" to "id,full_name,avatar_url", "id" to "eq.$uid", "limit" to "1")
         ).getOrReturn { return it }.firstOrNull()
             ?: return AppResult.Failure(AppError.NotFound(PROFILE_NOT_FOUND_CODE))
-        val graduate = graduateRow(uid).getOrReturn { return it }
+        val graduate = graduateRowForProfile(uid).getOrReturn { return it }
         val cvs = gateway.rows("rest/v1/cv_documents", mapOf("select" to "id"))
             .getOrReturn { return it }
         val skills = gateway.rows(
@@ -204,6 +204,31 @@ class RealProfileRepository(
             mapOf("select" to ProfileRowMapper.SKILL_SELECT, "order" to "skill_id.asc", "limit" to ALL_SKILLS_LIMIT.toString())
         ).getOrReturn { return it }
         return AppResult.Success(rows.mapNotNull { row -> ProfileRowMapper.skill(row)?.let { ProfileMapper.toDomain(it) } })
+    }
+
+    /**
+     * صف الخريج، ولو الحساب مش خريج (هيئة تدريس مثلاً) بنبني صف من
+     * `faculty_academic_records` عشان صفحة ملفي تشتغل بدل ما الباك إند يرفض.
+     */
+    private suspend fun graduateRowForProfile(uid: String): AppResult<Map<String, Any?>> {
+        val rows = gateway.rows(
+            "rest/v1/graduate_profiles",
+            mapOf("select" to ProfileRowMapper.GRADUATE_SELECT, "profile_id" to "eq.$uid", "limit" to "1")
+        ).getOrReturn { return it }
+        rows.firstOrNull()?.let { return AppResult.Success(it) }
+
+        val faculty = gateway.rows(
+            "rest/v1/faculty_academic_records",
+            mapOf("select" to "department,specialization,academic_title", "limit" to "1")
+        ).getOrReturn { return it }.firstOrNull() ?: return graduateRequired()
+
+        val row: Map<String, Any?> = mapOf(
+            "department" to AppRows.text(faculty, "department").orEmpty(),
+            "major" to AppRows.text(faculty, "specialization").orEmpty(),
+            "degree" to AppRows.text(faculty, "academic_title").orEmpty(),
+            "hidden_fields" to emptyList<String>()
+        )
+        return AppResult.Success(row)
     }
 
     private suspend fun graduateRow(uid: String): AppResult<Map<String, Any?>> {

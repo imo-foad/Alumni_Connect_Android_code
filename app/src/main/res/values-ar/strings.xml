@@ -719,6 +719,7 @@
     <string name="fac_access_opportunities_sub">حسب الصلاحيات</string>
     <string name="fac_access_projects">مشاريع التخرج</string>
     <string name="fac_access_projects_sub">إشراف واعتماد</string>
+    <string name="fac_access_settings_sub">اللغة والحساب وتسجيل الخروج</string>
     <string name="fac_projects_title">مشاريع التخرج</string>
     <string name="fac_project_students">الطلاب: %1$s</string>
     <string name="fac_project_progress">%1$d%%</string>
@@ -728,8 +729,8 @@
     <string name="fac_project_status_done">مكتمل</string>
     <string name="fac_approve_dialog_title">اعتماد إنجاز المشروع؟</string>
     <string name="fac_approve_dialog_body">%1$s هيتحول لمكتمل، وهيبان للطلاب على المنصة.</string>
-    <string name="fac_projects_empty_title">مفيش مشاريع</string>
-    <string name="fac_projects_empty_body">المشاريع اللي بتشرف عليها هتظهر هنا.</string>
+    <string name="fac_projects_empty_title">قريباً</string>
+    <string name="fac_projects_empty_body">الإشراف على مشاريع التخرج هيتضاف في نسخة جاية.</string>
     <string name="fac_projects_load_more">المزيد</string>
     <string name="identity_kind_admin">إدارة</string>
 

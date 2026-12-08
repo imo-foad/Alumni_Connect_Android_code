@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+# Faculty wiring - round 2: the supervision screen becomes "coming soon"
+# Run from the project root:  python3 patch_faculty_round2.txt
+import re
+from pathlib import Path
+
+BASE = Path("app/src/main/res")
+
+AR = {
+    "fac_projects_empty_title": "قريباً",
+    "fac_projects_empty_body": "الإشراف على مشاريع التخرج هيتضاف في نسخة جاية.",
+}
+EN = {
+    "fac_projects_empty_title": "Coming soon",
+    "fac_projects_empty_body": "Project supervision is coming in a later version.",
+}
+
+
+def patch(path: Path, values: dict) -> None:
+    if not path.exists():
+        raise SystemExit("missing " + str(path))
+    text = path.read_text(encoding="utf-8")
+    for name, value in values.items():
+        pattern = r'(<string name="%s">).*?(</string>)' % re.escape(name)
+        new_text, count = re.subn(pattern, lambda m: m.group(1) + value + m.group(2), text)
+        if count == 0:
+            raise SystemExit("string not found: " + name + " in " + str(path))
+        text = new_text
+    path.write_text(text, encoding="utf-8")
+    print("patched", path)
+
+
+def main() -> None:
+    if not Path("app").exists():
+        raise SystemExit("Run this from the project root.")
+    patch(BASE / "values-ar/strings.xml", AR)
+    patch(BASE / "values/strings.xml", EN)
+    print("done")
+
+
+main()

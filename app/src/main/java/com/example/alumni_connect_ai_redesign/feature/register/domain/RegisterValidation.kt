@@ -39,7 +39,7 @@ object RegisterValidation {
         Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$")
 
     private val EGYPT_MOBILE_PATTERN =
-        Regex("^(?:\\+20|0020|0)?1[0125]\\d{8}$")
+        Regex("^[+]?[0-9]{8,15}$")
 
     fun validateFullName(value: String): RegisterFieldError? {
         val trimmed = value.trim()

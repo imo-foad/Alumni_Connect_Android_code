@@ -724,6 +724,7 @@
     <string name="fac_access_opportunities_sub">According to permissions</string>
     <string name="fac_access_projects">Graduation projects</string>
     <string name="fac_access_projects_sub">Supervision and sign-off</string>
+    <string name="fac_access_settings_sub">Language, account and sign out</string>
     <string name="fac_projects_title">Graduation projects</string>
     <string name="fac_project_students">Students: %1$s</string>
     <string name="fac_project_progress">%1$d%%</string>
@@ -733,8 +734,8 @@
     <string name="fac_project_status_done">Completed</string>
     <string name="fac_approve_dialog_title">Approve project completion?</string>
     <string name="fac_approve_dialog_body">%1$s will be marked completed, and students will see that on the platform.</string>
-    <string name="fac_projects_empty_title">No projects</string>
-    <string name="fac_projects_empty_body">Projects you supervise will show up here.</string>
+    <string name="fac_projects_empty_title">Coming soon</string>
+    <string name="fac_projects_empty_body">Project supervision is coming in a later version.</string>
     <string name="fac_projects_load_more">More</string>
     <string name="identity_kind_admin">Admin</string>
 
