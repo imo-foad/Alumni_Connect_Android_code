@@ -554,6 +554,6 @@ class RealApplicantRepository(
         ApplicantStatus.ACCEPTED, ApplicantStatus.REJECTED -> emptySet()
     }
 
-    private fun malformedPage() = AppResult.Failure<Page<ApplicantSummary>>(AppError.MalformedResponse)
-    private fun malformedDetail() = AppResult.Failure<ApplicantDetail>(AppError.MalformedResponse)
+    private fun malformedPage() = AppResult.Failure(AppError.MalformedResponse)
+    private fun malformedDetail() = AppResult.Failure(AppError.MalformedResponse)
 }
