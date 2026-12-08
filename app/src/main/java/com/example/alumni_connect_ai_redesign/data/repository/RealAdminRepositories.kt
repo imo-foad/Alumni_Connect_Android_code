@@ -200,7 +200,7 @@ class RealAdminModerationRepository(
                 AdminMapper.toDomain(
                     ModerationReportDto(
                         id = requiredText(row, "report_id"),
-                        reason = requiredText(row, "category").lowercase(),
+                        reason = moderationReasonCode(requiredText(row, "category")),
                         target = requiredText(row, "target_type").lowercase(),
                         report_count = reportCounts[targetKey] ?: 1,
                         age_hours = ageHours,
