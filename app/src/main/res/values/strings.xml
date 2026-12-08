@@ -22,6 +22,16 @@
     <string name="error_malformed_response">We received an unexpected response. Try again.</string>
     <string name="error_secure_storage">We could not access secure storage on this device. Sign in again.</string>
     <string name="error_unknown">An unexpected error occurred. Try again.</string>
+    <string name="admin_not_authorized_title">Not authorized</string>
+    <string name="admin_not_authorized_body">This account does not have platform administrator access.</string>
+    <string name="admin_invalid_input">Review the supplied identifiers and required reason, then try again.</string>
+    <string name="admin_target_not_verified">Admin access can only be granted to an active account with a confirmed email.</string>
+    <string name="admin_item_not_found">The requested item is no longer available. Refresh the queue and try again.</string>
+    <string name="admin_last_active">The last active platform administrator cannot be removed.</string>
+    <string name="admin_manual_transfer">Transfer administrator responsibilities manually before deleting this account.</string>
+    <string name="admin_deletion_not_reviewable">This deletion request has already been reviewed or is no longer reviewable.</string>
+    <string name="admin_content_already_visible">This content is already visible. Refresh the moderation log.</string>
+    <string name="admin_state_changed">The item changed while you were reviewing it. Refresh and try again.</string>
 
     <!-- Login screen (design screens 02 default / 03 error) -->
     <string name="auth_login_title">Sign in to your account</string>
