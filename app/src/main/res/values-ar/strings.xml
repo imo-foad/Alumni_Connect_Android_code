@@ -13,6 +13,8 @@
     <string name="error_timeout">استغرق الطلب وقتاً طويلاً. حاول مرة أخرى.</string>
     <string name="error_server_unavailable">الخدمة غير متاحة حالياً. حاول بعد قليل.</string>
     <string name="error_validation">بعض البيانات غير صحيحة. راجعها وحاول مرة أخرى.</string>
+    <string name="error_verified_graduate_required">حسابك مالوش هوية خريج موثّقة. وثّق الهوية الأول وبعدها جرّب الحفظ تاني.</string>
+    <string name="error_feature_unavailable">هذا الجزء غير متاح حاليًا.</string>
     <string name="error_unauthorized">انتهت جلستك. سجّل الدخول مرة أخرى.</string>
     <string name="error_forbidden">ليس لديك صلاحية للقيام بذلك.</string>
     <string name="error_not_found">تعذّر العثور على العنصر المطلوب.</string>

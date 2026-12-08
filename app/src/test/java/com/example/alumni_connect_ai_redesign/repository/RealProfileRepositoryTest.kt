@@ -74,9 +74,15 @@ class RealProfileRepositoryTest {
         TerminalReport.expectEquals(feature, "Bachelor", professional.academic.degree)
         TerminalReport.step(feature, "professional")
 
-        val student = repo(ScriptedTransport().respond(200, "[]")).loadProfessional()
-        TerminalReport.expectEquals(feature, AppError.Forbidden("GRADUATE_PROFILE_REQUIRED"), failureOf(student))
-        TerminalReport.step(feature, "no graduate row")
+        val student = TerminalReport.expectSuccess(
+            feature,
+            repo(ScriptedTransport().respond(200, "[]")).loadProfessional()
+        )
+        TerminalReport.expectEquals(feature, "", student.academic.department)
+        TerminalReport.expectEquals(feature, 0, student.academic.graduationYear)
+        TerminalReport.expectEquals(feature, EmploymentStatus.SEEKING, student.employmentStatus)
+        TerminalReport.expectTrue(feature, student.workModes.isEmpty(), "no work preferences yet")
+        TerminalReport.step(feature, "no graduate row opens an empty form")
     }
 
     @Test

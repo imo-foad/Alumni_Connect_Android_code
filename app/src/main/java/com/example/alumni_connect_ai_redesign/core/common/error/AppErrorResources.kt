@@ -19,6 +19,7 @@ fun AppError.messageRes(): Int = when (this) {
     is AppError.ConnectionTimeout -> R.string.error_timeout
     is AppError.ServerUnavailable -> R.string.error_server_unavailable
     is AppError.Validation -> when (codeKey(this.code)) {
+        AppError.Validation.CODE_FEATURE_UNAVAILABLE -> R.string.error_feature_unavailable
         "INVALID_INPUT", "UUID", "REASON", "JOB" -> R.string.admin_invalid_input
         "ADMIN_TARGET_NOT_VERIFIED" -> R.string.admin_target_not_verified
         "OPPORTUNITY_NOT_DRAFT", "OPPORTUNITY_NOT_EDITABLE", "OPPORTUNITY_NOT_OPEN",
@@ -26,10 +27,11 @@ fun AppError.messageRes(): Int = when (this) {
         else -> R.string.error_validation
     }
     is AppError.Unauthorized -> R.string.error_unauthorized
-    is AppError.Forbidden -> if (this.code.equals("ADMIN_REQUIRED", ignoreCase = true)) {
-        R.string.admin_not_authorized_body
-    } else {
-        R.string.error_forbidden
+    is AppError.Forbidden -> when {
+        this.code == AppError.Forbidden.CODE_VERIFIED_GRADUATE_REQUIRED ->
+            R.string.error_verified_graduate_required
+        this.code.equals("ADMIN_REQUIRED", ignoreCase = true) -> R.string.admin_not_authorized_body
+        else -> R.string.error_forbidden
     }
     is AppError.NotFound -> when (codeKey(this.code)) {
         "ACCOUNT_DELETION_REQUEST_NOT_FOUND", "SOCIAL_REPORT_NOT_FOUND",

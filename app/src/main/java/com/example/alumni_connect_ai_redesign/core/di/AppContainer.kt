@@ -32,6 +32,14 @@ import com.example.alumni_connect_ai_redesign.data.repository.FakeCommentReposit
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCommunityRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCvRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeApplicantRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminCompanyReviewRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminDashboardRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminDeletionRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminIdentityReviewRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminModerationRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminOwnershipRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminPermissionRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealAdminPlatformJobRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeAdminDashboardRepository
 import com.example.alumni_connect_ai_redesign.domain.repository.AdminDashboardRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeAdminCompanyReviewRepository
@@ -47,18 +55,14 @@ import com.example.alumni_connect_ai_redesign.domain.repository.AdminDeletionRep
 import com.example.alumni_connect_ai_redesign.data.repository.FakeAdminPermissionRepository
 import com.example.alumni_connect_ai_redesign.domain.repository.AdminPermissionRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeAdminOwnershipRepository
-import com.example.alumni_connect_ai_redesign.data.repository.RealAdminDashboardRepository
-import com.example.alumni_connect_ai_redesign.data.repository.RealAdminCompanyReviewRepository
-import com.example.alumni_connect_ai_redesign.data.repository.RealAdminIdentityReviewRepository
-import com.example.alumni_connect_ai_redesign.data.repository.RealAdminModerationRepository
-import com.example.alumni_connect_ai_redesign.data.repository.RealAdminPlatformJobRepository
-import com.example.alumni_connect_ai_redesign.data.repository.RealAdminDeletionRepository
-import com.example.alumni_connect_ai_redesign.data.repository.RealAdminPermissionRepository
-import com.example.alumni_connect_ai_redesign.data.repository.RealAdminOwnershipRepository
 import com.example.alumni_connect_ai_redesign.domain.repository.AdminOwnershipRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCompanyOpportunityRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCompanyRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCompanyTeamRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealApplicantRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealCompanyOpportunityRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealCompanyRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealCompanyTeamRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeFacultyRepository
 import com.example.alumni_connect_ai_redesign.data.repository.RealFacultyRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeHomeRepository
@@ -508,29 +512,62 @@ class DefaultAppContainer(context: Context) : AppContainer {
         }
     }
 
-    /** الشركة (٣٩-٥٠): شركة موثّقة. للحالات الأخرى بدّل `scenario` في كل Fake. */
+    /**
+     * الشركة (٣٩-٥٠): Supabase لو في إعداد، وإلا الـFake (بيانات الإطارات).
+     * لتجربة حالات الـFake بدّل `scenario` في كل واحد منهم.
+     */
     private val fakeCompanyRepository: FakeCompanyRepository by lazy {
         FakeCompanyRepository(dispatchers = dispatchers)
     }
 
-    override val companyRepository: CompanyRepository get() = fakeCompanyRepository
+    private val realCompanyRepository: RealCompanyRepository by lazy {
+        RealCompanyRepository(
+            gateway = backend,
+            currentUserId = { sessionRepository.currentAccessToken()?.let { JwtClaims.subject(it) } }
+        )
+    }
+
+    override val companyRepository: CompanyRepository
+        get() = if (supabase == null) fakeCompanyRepository else realCompanyRepository
 
     /** نفس الكائن بتاع [companyRepository]: التحقق والدور من نفس الشركة. */
-    override val companyAccessRepository: CompanyAccessRepository get() = fakeCompanyRepository
+    override val companyAccessRepository: CompanyAccessRepository
+        get() = if (supabase == null) fakeCompanyRepository else realCompanyRepository
 
     override val companyTeamRepository: CompanyTeamRepository by lazy {
-        FakeCompanyTeamRepository(dispatchers = dispatchers)
+        if (supabase == null) {
+            FakeCompanyTeamRepository(dispatchers = dispatchers)
+        } else {
+            RealCompanyTeamRepository(
+                gateway = backend,
+                currentUserId = { sessionRepository.currentAccessToken()?.let { JwtClaims.subject(it) } }
+            )
+        }
     }
 
     override val companyOpportunityRepository: CompanyOpportunityRepository by lazy {
-        FakeCompanyOpportunityRepository(dispatchers = dispatchers)
+        if (supabase == null) {
+            FakeCompanyOpportunityRepository(dispatchers = dispatchers)
+        } else {
+            RealCompanyOpportunityRepository(
+                gateway = backend,
+                currentUserId = { sessionRepository.currentAccessToken()?.let { JwtClaims.subject(it) } }
+            )
+        }
     }
 
     override val applicantRepository: ApplicantRepository by lazy {
-        FakeApplicantRepository(dispatchers = dispatchers)
+        if (supabase == null) {
+            FakeApplicantRepository(dispatchers = dispatchers)
+        } else {
+            RealApplicantRepository(
+                gateway = backend,
+                currentUserId = { sessionRepository.currentAccessToken()?.let { JwtClaims.subject(it) } }
+            )
+        }
     }
 
-    /** الإدارة (٥١-٥٧): Fakes بحالة DEFAULT. بدّل `scenario` في كل Fake لحالتي EMPTY و ERROR. */
+
     /**
      * الإدارة (٥١-٥٧): كل طابور وقرار محميّ بـRPC يتحقق من دور الأدمن في PostgreSQL.
      * بنحتفظ بالـFake فقط لما إعداد Supabase مش موجود، بنفس سياسة باقي التطبيق.
@@ -574,7 +611,6 @@ class DefaultAppContainer(context: Context) : AppContainer {
         if (supabase == null) FakeAdminOwnershipRepository(dispatchers = dispatchers)
         else RealAdminOwnershipRepository(gateway = backend, dispatchers = dispatchers, clock = clock)
     }
-
 
     override val languagePreferences: LanguagePreferences by lazy {
         SharedPreferencesLanguagePreferences(

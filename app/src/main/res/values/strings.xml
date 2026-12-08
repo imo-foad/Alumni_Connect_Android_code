@@ -13,6 +13,8 @@
     <string name="error_timeout">The request took too long to complete. Try again.</string>
     <string name="error_server_unavailable">The service is not available right now. Try again shortly.</string>
     <string name="error_validation">Some of the details are not valid. Review them and try again.</string>
+    <string name="error_verified_graduate_required">Your account has no verified graduate identity. Verify it, then try saving again.</string>
+    <string name="error_feature_unavailable">This part is not available yet.</string>
     <string name="error_unauthorized">Your session has ended. Sign in again.</string>
     <string name="error_forbidden">You do not have permission to do this.</string>
     <string name="error_not_found">The requested item could not be found.</string>

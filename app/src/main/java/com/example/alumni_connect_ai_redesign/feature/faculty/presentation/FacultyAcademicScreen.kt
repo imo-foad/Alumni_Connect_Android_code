@@ -123,17 +123,19 @@ private fun ColumnScope.FacultyAcademicContent(profile: FacultyProfile) {
                     label = appString(R.string.fac_label_title),
                     value = profile.academicTitle.label()
                 ),
+                // الكلية والدرجة وسنة التعيين مش متخزنة في سجل الهيئة في الباك إند،
+                // فبتظهر شرطة بدل ما تفضل الخانة فاضية.
                 FacultyValue(
                     label = appString(R.string.fac_label_college),
-                    value = profile.college
+                    value = profile.college.ifBlank { "—" }
                 ),
                 FacultyValue(
                     label = appString(R.string.fac_label_degree),
-                    value = profile.degree
+                    value = profile.degree.ifBlank { "—" }
                 ),
                 FacultyValue(
                     label = appString(R.string.fac_label_hired),
-                    value = profile.hiredYear.toString()
+                    value = if (profile.hiredYear > 0) profile.hiredYear.toString() else "—"
                 )
             )
         )

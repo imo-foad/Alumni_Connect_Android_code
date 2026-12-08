@@ -48,7 +48,6 @@ class RealAuthRepository(
         } else {
             mapOf("phone" to phone, "password" to password)
         }
-        android.util.Log.d("AUTHDBG", "sent=" + body.toString())
         val raw = apiCall(dispatchers) { api.post(PASSWORD_GRANT_PATH, body) }
         val json = when (raw) {
             is AppResult.Failure -> return AppResult.Failure(raw.error.asAuthRejection())

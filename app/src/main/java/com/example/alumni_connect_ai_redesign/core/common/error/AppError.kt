@@ -25,13 +25,23 @@ sealed class AppError {
     data object ServerUnavailable : AppError()
 
     /** 400/422 — المدخلات غير صحيحة حسب تحقق الباك إند. */
-    data class Validation(val code: String? = null) : AppError()
+    data class Validation(val code: String? = null) : AppError() {
+        companion object {
+            /** ميزة ملهاش جدول أو RPC على الباك إند لسه: رسالتها "غير متاح". */
+            const val CODE_FEATURE_UNAVAILABLE = "FEATURE_UNAVAILABLE"
+        }
+    }
 
     /** 401 — لا توجد جلسة صالحة، والمطلوب إعادة تسجيل الدخول. */
     data object Unauthorized : AppError()
 
     /** 403 — الجلسة صالحة لكن الصلاحية غير كافية. */
-    data class Forbidden(val code: String? = null) : AppError()
+    data class Forbidden(val code: String? = null) : AppError() {
+        companion object {
+            /** الحساب مالوش هوية خريج موثّقة: الحفظ محتاج توثيق الهوية الأول. */
+            const val CODE_VERIFIED_GRADUATE_REQUIRED = "VERIFIED_GRADUATE_IDENTITY_REQUIRED"
+        }
+    }
 
     /** 404 — المورد غير موجود. */
     data class NotFound(val code: String? = null) : AppError()
