@@ -333,12 +333,22 @@ class RealCompanyOpportunityRepository(
     }
 
     override suspend fun publishOpportunity(opportunityId: String): AppResult<CompanyOpportunity> {
+        val current = when (val r = loadOpportunity(opportunityId)) {
+            is AppResult.Failure -> return r
+            is AppResult.Success -> r.value
+        }
+        if (current.kind != OpportunityKind.JOB) return invalid("internship_draft_only")
         val result = gateway.rpcRow("publish_company_job", mapOf("p_opportunity_id" to opportunityId))
         if (result is AppResult.Failure) return result
         return loadOpportunity(opportunityId)
     }
 
     override suspend fun closeOpportunity(opportunityId: String): AppResult<CompanyOpportunity> {
+        val current = when (val r = loadOpportunity(opportunityId)) {
+            is AppResult.Failure -> return r
+            is AppResult.Success -> r.value
+        }
+        if (current.kind != OpportunityKind.JOB) return invalid("internship_draft_only")
         val result = gateway.rpcRow("close_company_job", mapOf("p_opportunity_id" to opportunityId))
         if (result is AppResult.Failure) return result
         return loadOpportunity(opportunityId)
