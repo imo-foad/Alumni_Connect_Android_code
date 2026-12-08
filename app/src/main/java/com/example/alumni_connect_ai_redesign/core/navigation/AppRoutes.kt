@@ -139,6 +139,9 @@ object AppRoutes {
     /** مشاريع التخرج تحت الإشراف (شاشة مش في التصميم). */
     const val FACULTY_PROJECTS = "faculty/projects"
 
+    /** صفحة "ملفي" لهيئة التدريس (شاشة مش في التصميم). */
+    const val FACULTY_PROFILE = "faculty/profile"
+
     /** الإشعارات (الإطار ٣٥). */
     const val NOTIFICATIONS = "notifications"
 
@@ -284,6 +287,7 @@ object AppRoutes {
         DASHBOARD_FACULTY,
         FACULTY_ACADEMIC,
         FACULTY_PROJECTS,
+        FACULTY_PROFILE,
         NOTIFICATIONS,
         ACTIVITY,
         PROGRAM_DETAIL,

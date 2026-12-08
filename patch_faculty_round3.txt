@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+# Faculty wiring - round 3: accept an international phone in the login field
+# Run from the project root:  python3 patch_faculty_round3.txt
+from pathlib import Path
+
+TARGET = Path(
+    "app/src/main/java/com/example/alumni_connect_ai_redesign/feature/auth/domain/LoginValidation.kt"
+)
+
+OLD_PATTERN = r"""    fun validateIdentifier(value: String): LoginFieldError? {"""
+
+NEW_PATTERN = r"""    /** أي رقم دولي بصيغة E.164 (+12125550120) — حسابات العرض التجريبية أرقام أمريكية. */
+    private val INTERNATIONAL_PHONE_PATTERN = Regex("^\\+\\d{8,15}$")
+
+    fun validateIdentifier(value: String): LoginFieldError? {"""
+
+OLD_CHECK = r"""        if (EGYPT_MOBILE_PATTERN.matches(digitsOnly)) return null"""
+
+NEW_CHECK = r"""        if (EGYPT_MOBILE_PATTERN.matches(digitsOnly)) return null
+        if (INTERNATIONAL_PHONE_PATTERN.matches(digitsOnly)) return null"""
+
+
+def main() -> None:
+    if not Path("app").exists():
+        raise SystemExit("Run this from the project root.")
+    if not TARGET.exists():
+        raise SystemExit("LoginValidation.kt not found")
+
+    s = TARGET.read_text(encoding="utf-8")
+    if "INTERNATIONAL_PHONE_PATTERN" in s:
+        print("already patched")
+        return
+
+    if OLD_PATTERN not in s:
+        raise SystemExit("validateIdentifier anchor not found - send me the file")
+    s = s.replace(OLD_PATTERN, NEW_PATTERN, 1)
+
+    if OLD_CHECK not in s:
+        raise SystemExit("Egypt check anchor not found - send me the file")
+    s = s.replace(OLD_CHECK, NEW_CHECK, 1)
+
+    TARGET.write_text(s, encoding="utf-8")
+    print("patched", TARGET)
+    print("done")
+
+
+main()

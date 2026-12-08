@@ -30,6 +30,7 @@ import com.example.alumni_connect_ai_redesign.feature.company.di.CompanyFeatureD
 import com.example.alumni_connect_ai_redesign.feature.company.navigation.companyDestinations
 import com.example.alumni_connect_ai_redesign.feature.faculty.navigation.facultyDashboardDestination
 import com.example.alumni_connect_ai_redesign.feature.faculty.navigation.facultyProjectsDestination
+import com.example.alumni_connect_ai_redesign.feature.faculty.navigation.facultyProfileDestination
 import com.example.alumni_connect_ai_redesign.feature.cv.navigation.cvSuggestionsDestination
 import com.example.alumni_connect_ai_redesign.feature.home.di.HomeFeatureDependencies
 import com.example.alumni_connect_ai_redesign.feature.home.navigation.homeDestination
@@ -302,6 +303,11 @@ fun AppNavHost(
         )
 
         facultyProjectsDestination(
+            navController = navController,
+            dependencies = facultyDependencies
+        )
+
+        facultyProfileDestination(
             navController = navController,
             dependencies = facultyDependencies
         )

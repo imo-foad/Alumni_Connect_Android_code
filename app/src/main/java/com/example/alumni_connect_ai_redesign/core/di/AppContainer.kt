@@ -52,6 +52,7 @@ import com.example.alumni_connect_ai_redesign.data.repository.FakeCompanyOpportu
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCompanyRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCompanyTeamRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeFacultyRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealFacultyRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeHomeRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeIdentityRepository
 import com.example.alumni_connect_ai_redesign.core.platform.ContentResolverCvReader
@@ -489,7 +490,14 @@ class DefaultAppContainer(context: Context) : AppContainer {
      * `FacultyScenario.ERROR` لحالة الخطأ.
      */
     override val facultyRepository: FacultyRepository by lazy {
-        FakeFacultyRepository(dispatchers = dispatchers)
+        if (supabase == null) {
+            FakeFacultyRepository(dispatchers = dispatchers)
+        } else {
+            RealFacultyRepository(
+                gateway = backend,
+                currentUserId = { sessionRepository.currentAccessToken()?.let { JwtClaims.subject(it) } }
+            )
+        }
     }
 
     /** الشركة (٣٩-٥٠): شركة موثّقة. للحالات الأخرى بدّل `scenario` في كل Fake. */

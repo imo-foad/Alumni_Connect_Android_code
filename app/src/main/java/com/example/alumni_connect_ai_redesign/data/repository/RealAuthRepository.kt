@@ -34,13 +34,21 @@ class RealAuthRepository(
 ) : AuthRepository {
 
     override suspend fun signIn(identifier: String, password: String): AppResult<AccountTokens> {
-        val trimmed = identifier.trim()
+                val trimmed = identifier.trim()
+        val normalized = trimmed.filter { it.isDigit() || it == '+' }
+        val phone = when {
+            normalized.startsWith("+") -> normalized
+            normalized.startsWith("00") -> "+" + normalized.drop(2)
+            normalized.startsWith("0") -> "+20" + normalized.drop(1)
+            normalized.startsWith("20") -> "+$normalized"
+            else -> "+$normalized"
+        }
         val body: Map<String, Any?> = if (trimmed.contains('@')) {
             mapOf("email" to trimmed, "password" to password)
         } else {
-            mapOf("phone" to toE164(trimmed), "password" to password)
+            mapOf("phone" to phone, "password" to password)
         }
-
+        android.util.Log.d("AUTHDBG", "sent=" + body.toString())
         val raw = apiCall(dispatchers) { api.post(PASSWORD_GRANT_PATH, body) }
         val json = when (raw) {
             is AppResult.Failure -> return AppResult.Failure(raw.error.asAuthRejection())

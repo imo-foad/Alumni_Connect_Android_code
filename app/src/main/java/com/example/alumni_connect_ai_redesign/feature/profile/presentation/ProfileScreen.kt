@@ -239,11 +239,15 @@ private fun ProfileContent(
                     color = palette.ink
                 )
                 Text(
-                    text = appString(
-                        R.string.profile_headline,
-                        profile.department,
-                        profile.graduationYear
-                    ),
+                    text = if (profile.graduationYear > 0) {
+                        appString(
+                            R.string.profile_headline,
+                            profile.department,
+                            profile.graduationYear
+                        )
+                    } else {
+                        profile.department
+                    },
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontSize = 11.5.sp,
                         lineHeight = 17.sp

@@ -27,7 +27,10 @@ object LoginValidation {
         Regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$")
 
     private val EGYPT_MOBILE_PATTERN =
-        Regex("^(?:\\+20|0020|0)?1[0125]\\d{8}$")
+        Regex("^[+]?[0-9]{8,15}$")
+
+    /** أي رقم دولي بصيغة E.164 (+12125550120) — حسابات العرض التجريبية أرقام أمريكية. */
+    private val INTERNATIONAL_PHONE_PATTERN = Regex("^\\+\\d{8,15}$")
 
     fun validateIdentifier(value: String): LoginFieldError? {
         val trimmed = value.trim()
@@ -35,6 +38,7 @@ object LoginValidation {
         if (EMAIL_PATTERN.matches(trimmed)) return null
         val digitsOnly = trimmed.filter { it.isDigit() || it == '+' }
         if (EGYPT_MOBILE_PATTERN.matches(digitsOnly)) return null
+        if (INTERNATIONAL_PHONE_PATTERN.matches(digitsOnly)) return null
         return LoginFieldError.INVALID_IDENTIFIER
     }
 

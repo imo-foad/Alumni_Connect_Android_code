@@ -151,7 +151,7 @@ fun SettingsScreen(
                 onRetry = onRetry
             )
 
-            privacy != null -> SettingsContent(
+            else -> SettingsContent(
                 privacy = privacy,
                 pending = state.pending,
                 isArabic = language == AppLanguage.ARABIC,
@@ -159,8 +159,6 @@ fun SettingsScreen(
                 onPrivacyChange = onPrivacyChange,
                 onOpenDialog = onOpenDialog
             )
-
-            else -> Box(modifier = Modifier.weight(1f))
         }
     }
 
@@ -187,7 +185,7 @@ fun SettingsScreen(
 
 @Composable
 private fun ColumnScope.SettingsContent(
-    privacy: PrivacyPreferences,
+    privacy: PrivacyPreferences?,
     pending: Set<PrivacySetting>,
     isArabic: Boolean,
     onLanguageSelected: (AppLanguage) -> Unit,
@@ -216,17 +214,19 @@ private fun ColumnScope.SettingsContent(
             onSelect = onLanguageSelected
         )
 
-        AppSectionLabel(
-            text = appString(R.string.set_section_privacy),
-            topPadding = 16.dp,
-            bottomPadding = 8.dp
-        )
+        if (privacy != null) {
+            AppSectionLabel(
+                text = appString(R.string.set_section_privacy),
+                topPadding = 16.dp,
+                bottomPadding = 8.dp
+            )
 
-        PrivacyCard(
-            privacy = privacy,
-            pending = pending,
-            onPrivacyChange = onPrivacyChange
-        )
+            PrivacyCard(
+                privacy = privacy,
+                pending = pending,
+                onPrivacyChange = onPrivacyChange
+            )
+        }
 
         AppSectionLabel(
             text = appString(R.string.set_section_account),
