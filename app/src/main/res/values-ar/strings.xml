@@ -710,6 +710,7 @@
     <string name="fac_title_associate">أستاذ مشارك</string>
     <string name="fac_title_assistant">أستاذ مساعد</string>
     <string name="fac_title_lecturer">مدرّس</string>
+    <string name="fac_title_assistant_lecturer">مدرّس مساعد</string>
     <string name="fac_title_teaching_assistant">معيد</string>
     <string name="fac_record_hint">بيانات السجل الأكاديمي المرتبط بحسابك، للقراءة فقط.</string>
     <string name="fac_record_empty_title">لا يوجد سجل أكاديمي</string>
