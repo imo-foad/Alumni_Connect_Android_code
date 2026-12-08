@@ -711,7 +711,9 @@
     <string name="fac_title_assistant">أستاذ مساعد</string>
     <string name="fac_title_lecturer">مدرّس</string>
     <string name="fac_title_teaching_assistant">معيد</string>
-    <string name="fac_record_hint">بيانات تجريبية للقراءة فقط.</string>
+    <string name="fac_record_hint">بيانات السجل الأكاديمي المرتبط بحسابك، للقراءة فقط.</string>
+    <string name="fac_record_empty_title">لا يوجد سجل أكاديمي</string>
+    <string name="fac_record_empty_body">لم نعثر على سجل هيئة تدريس مرتبط بهذا الحساب. تواصل مع إدارة المعهد لتسجيل بياناتك الأكاديمية.</string>
     <string name="fac_section_access">الوصول</string>
     <string name="fac_access_community">المجتمع</string>
     <string name="fac_access_community_sub">منشورات وتعليقات</string>
@@ -729,8 +731,8 @@
     <string name="fac_project_status_done">مكتمل</string>
     <string name="fac_approve_dialog_title">اعتماد إنجاز المشروع؟</string>
     <string name="fac_approve_dialog_body">%1$s هيتحول لمكتمل، وهيبان للطلاب على المنصة.</string>
-    <string name="fac_projects_empty_title">قريباً</string>
-    <string name="fac_projects_empty_body">الإشراف على مشاريع التخرج هيتضاف في نسخة جاية.</string>
+    <string name="fac_projects_empty_title">لا توجد مشاريع تحت إشرافك حالياً</string>
+    <string name="fac_projects_empty_body">ستظهر هنا مشاريع التخرج المرتبطة بحسابك كمشرف عند إسنادها إليك.</string>
     <string name="fac_projects_load_more">المزيد</string>
     <string name="identity_kind_admin">إدارة</string>
 
