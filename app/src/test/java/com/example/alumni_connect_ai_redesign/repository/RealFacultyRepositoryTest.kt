@@ -4,6 +4,7 @@ import com.example.alumni_connect_ai_redesign.core.common.AppResult
 import com.example.alumni_connect_ai_redesign.core.common.PageRequest
 import com.example.alumni_connect_ai_redesign.core.common.error.AppError
 import com.example.alumni_connect_ai_redesign.core.network.ApiClient
+import com.example.alumni_connect_ai_redesign.core.json.MiniJson
 import com.example.alumni_connect_ai_redesign.core.network.SupabaseConfig
 import com.example.alumni_connect_ai_redesign.data.remote.BackendGateway
 import com.example.alumni_connect_ai_redesign.data.repository.RealFacultyRepository
@@ -128,8 +129,9 @@ class RealFacultyRepositoryTest {
         TerminalReport.expectTrue(feature, patch.url.contains("id=eq.$projectA"), "project id filter")
         TerminalReport.expectTrue(feature, patch.url.contains("supervisor_profile_id=eq.$facultyId"), "supervisor ownership filter")
         TerminalReport.expectTrue(feature, patch.url.contains("status=eq.in_progress"), "only in-progress projects can be approved")
-        TerminalReport.expectTrue(feature, patch.body.orEmpty().contains(""""status":"completed""""), "completion status patch")
-        TerminalReport.expectTrue(feature, patch.body.orEmpty().contains(""""progress_percent":100""""), "completion progress patch")
+        val patchBody = MiniJson.asObject(MiniJson.parse(patch.body.orEmpty()))
+        TerminalReport.expectEquals(feature, "completed", patchBody?.get("status"))
+        TerminalReport.expectEquals(feature, 100L, MiniJson.asLong(patchBody?.get("progress_percent")))
         TerminalReport.step(feature, "completion approval is scoped and the refreshed list is returned")
     }
 
