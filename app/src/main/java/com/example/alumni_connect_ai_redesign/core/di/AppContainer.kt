@@ -51,7 +51,7 @@ import com.example.alumni_connect_ai_redesign.domain.repository.AdminOwnershipRe
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCompanyOpportunityRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCompanyRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCompanyTeamRepository
-import com.example.alumni_connect_ai_redesign.data.repository.FakeFacultyRepository
+import com.example.alumni_connect_ai_redesign.data.repository.UnavailableFacultyRepository
 import com.example.alumni_connect_ai_redesign.data.repository.RealFacultyRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeHomeRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeIdentityRepository
@@ -491,7 +491,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
      */
     override val facultyRepository: FacultyRepository by lazy {
         if (supabase == null) {
-            FakeFacultyRepository(dispatchers = dispatchers)
+            UnavailableFacultyRepository()
         } else {
             RealFacultyRepository(
                 gateway = backend,

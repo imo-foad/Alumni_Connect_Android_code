@@ -22,6 +22,7 @@ class FacultyMapperTest {
             "associate_professor" to AcademicTitle.ASSOCIATE_PROFESSOR,
             "assistant_professor" to AcademicTitle.ASSISTANT_PROFESSOR,
             "lecturer" to AcademicTitle.LECTURER,
+            "assistant_lecturer" to AcademicTitle.ASSISTANT_LECTURER,
             "teaching_assistant" to AcademicTitle.TEACHING_ASSISTANT
         ).forEach { (code, title) ->
             val profile = FacultyMapper.toDomain(profileDto(code))

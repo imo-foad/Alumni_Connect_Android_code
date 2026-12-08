@@ -23,7 +23,11 @@ fun buildConfigString(value: String): String =
 android {
     namespace = "com.example.alumni_connect_ai_redesign"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            // GitHub Ubuntu runners publish API 37 as android-37.0.
+            // Explicit minorApiLevel keeps AGP's target hash aligned with that SDK directory.
+            minorApiLevel = 0
+        }
     }
 
     defaultConfig {

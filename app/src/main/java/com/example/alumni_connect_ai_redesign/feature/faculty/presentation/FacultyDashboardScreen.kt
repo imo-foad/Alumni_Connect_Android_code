@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.alumni_connect_ai_redesign.R
 import com.example.alumni_connect_ai_redesign.core.designsystem.component.AppAvatar
+import com.example.alumni_connect_ai_redesign.core.designsystem.component.AppEmptyState
 import com.example.alumni_connect_ai_redesign.core.designsystem.component.AppErrorView
 import com.example.alumni_connect_ai_redesign.core.designsystem.component.AppLoadingIndicator
 import com.example.alumni_connect_ai_redesign.core.designsystem.component.AppSectionLabel
@@ -115,6 +116,17 @@ fun FacultyDashboardScreen(
                 modifier = Modifier.weight(1f),
                 onRetry = onRetry
             )
+
+            state.isEmpty -> Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                AppEmptyState(
+                    icon = R.drawable.ic_book,
+                    title = appString(R.string.fac_record_empty_title),
+                    body = appString(R.string.fac_record_empty_body)
+                )
+            }
 
             profile != null -> FacultyDashboardContent(
                 profile = profile,
