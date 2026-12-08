@@ -31,7 +31,6 @@ import com.example.alumni_connect_ai_redesign.data.repository.FakeAuthRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCommentRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCommunityRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeCvRepository
-import com.example.alumni_connect_ai_redesign.data.repository.FakeApplicantRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeAdminDashboardRepository
 import com.example.alumni_connect_ai_redesign.domain.repository.AdminDashboardRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeAdminCompanyReviewRepository
@@ -48,11 +47,12 @@ import com.example.alumni_connect_ai_redesign.data.repository.FakeAdminPermissio
 import com.example.alumni_connect_ai_redesign.domain.repository.AdminPermissionRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeAdminOwnershipRepository
 import com.example.alumni_connect_ai_redesign.domain.repository.AdminOwnershipRepository
-import com.example.alumni_connect_ai_redesign.data.repository.FakeCompanyOpportunityRepository
-import com.example.alumni_connect_ai_redesign.data.repository.FakeCompanyRepository
-import com.example.alumni_connect_ai_redesign.data.repository.FakeCompanyTeamRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeFacultyRepository
 import com.example.alumni_connect_ai_redesign.data.repository.RealFacultyRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealCompanyRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealCompanyTeamRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealCompanyOpportunityRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealApplicantRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeHomeRepository
 import com.example.alumni_connect_ai_redesign.data.repository.FakeIdentityRepository
 import com.example.alumni_connect_ai_redesign.core.platform.ContentResolverCvReader
@@ -500,26 +500,35 @@ class DefaultAppContainer(context: Context) : AppContainer {
         }
     }
 
-    /** الشركة (٣٩-٥٠): شركة موثّقة. للحالات الأخرى بدّل `scenario` في كل Fake. */
-    private val fakeCompanyRepository: FakeCompanyRepository by lazy {
-        FakeCompanyRepository(dispatchers = dispatchers)
+    /** الشركة (٣٩-٥٠): كل الاستعلامات مربوطة بعضوية auth.uid النشطة على Supabase. */
+    private val realCompanyRepository: RealCompanyRepository by lazy {
+        RealCompanyRepository(
+            gateway = backend,
+            currentUserId = { sessionRepository.currentAccessToken()?.let { JwtClaims.subject(it) } }
+        )
     }
 
-    override val companyRepository: CompanyRepository get() = fakeCompanyRepository
+    override val companyRepository: CompanyRepository get() = realCompanyRepository
 
-    /** نفس الكائن بتاع [companyRepository]: التحقق والدور من نفس الشركة. */
-    override val companyAccessRepository: CompanyAccessRepository get() = fakeCompanyRepository
+    /** نفس الكائن: الملف والصلاحية واللوحة كلها تخص عضوية المستخدم الحالية. */
+    override val companyAccessRepository: CompanyAccessRepository get() = realCompanyRepository
 
     override val companyTeamRepository: CompanyTeamRepository by lazy {
-        FakeCompanyTeamRepository(dispatchers = dispatchers)
+        RealCompanyTeamRepository(
+            gateway = backend,
+            currentUserId = { sessionRepository.currentAccessToken()?.let { JwtClaims.subject(it) } }
+        )
     }
 
     override val companyOpportunityRepository: CompanyOpportunityRepository by lazy {
-        FakeCompanyOpportunityRepository(dispatchers = dispatchers)
+        RealCompanyOpportunityRepository(
+            gateway = backend,
+            currentUserId = { sessionRepository.currentAccessToken()?.let { JwtClaims.subject(it) } }
+        )
     }
 
     override val applicantRepository: ApplicantRepository by lazy {
-        FakeApplicantRepository(dispatchers = dispatchers)
+        RealApplicantRepository(gateway = backend, clock = clock)
     }
 
     /** الإدارة (٥١-٥٧): Fakes بحالة DEFAULT. بدّل `scenario` في كل Fake لحالتي EMPTY و ERROR. */
