@@ -21,6 +21,10 @@ concurrency:
   group: android-verify-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  ANDROID_HOME: /usr/local/lib/android/sdk
+  ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
 jobs:
   assemble-and-unit-test:
     name: assembleDebug + unit tests
@@ -37,12 +41,17 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - uses: android-actions/setup-android@v3
-
-      - name: Install Android 37 SDK
+      # GitHub's current Ubuntu image ships command-line tools already. Use them directly:
+      # setup-android@v3 also requests the retired SDK package "tools", which no longer exists.
+      - name: Install Android 37 SDK platform
+        shell: bash
         run: |
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager "platforms;android-37"
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER"
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platforms;android-37"
 
       - name: Verify Android build and unit tests
         run: |
