@@ -16,7 +16,8 @@ import kotlinx.coroutines.launch
 data class FacultyAcademicUiState(
     val isLoading: Boolean = true,
     val profile: FacultyProfile? = null,
-    val error: AppError? = null
+    val error: AppError? = null,
+    val isEmpty: Boolean = false
 )
 
 /** ViewModel السجل الأكاديمي — نفس عقد اللوحة، شاشة أوسع. */
@@ -32,16 +33,22 @@ class FacultyAcademicViewModel(
     }
 
     fun load() {
-        mutableState.update { it.copy(isLoading = true, error = null) }
+        mutableState.update { it.copy(isLoading = true, error = null, isEmpty = false) }
 
         viewModelScope.launch {
             when (val result = facultyRepository.loadProfile()) {
                 is AppResult.Success -> mutableState.update {
-                    it.copy(isLoading = false, profile = result.value, error = null)
+                    it.copy(isLoading = false, profile = result.value, error = null, isEmpty = false)
                 }
 
                 is AppResult.Failure -> mutableState.update {
-                    it.copy(isLoading = false, profile = null, error = result.error)
+                    val missingRecord = result.error is AppError.NotFound
+                    it.copy(
+                        isLoading = false,
+                        profile = null,
+                        error = result.error.takeUnless { missingRecord },
+                        isEmpty = missingRecord
+                    )
                 }
             }
         }
