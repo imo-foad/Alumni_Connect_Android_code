@@ -233,7 +233,7 @@ class RealProfileRepositoryTest {
         TerminalReport.expectEquals(
             feature,
             "{\"p_company_name\":\"Nile Apps\",\"p_job_title\":\"Android Developer\",\"p_start_date\":\"2026-01-01\"}",
-            set.requests[0].body
+            set.requests[1].body
         )
         TerminalReport.step(feature, "set current job")
 
@@ -251,7 +251,9 @@ class RealProfileRepositoryTest {
         TerminalReport.expectEquals(feature, base + "rest/v1/rpc/set_current_job", setMissing.requests[2].url)
         TerminalReport.step(feature, "current job creates a missing graduate row first")
 
-        val early = ScriptedTransport().respond(422, """{"code":"PT422","message":"START_BEFORE_PREVIOUS"}""")
+        val early = ScriptedTransport()
+            .respond(200, "[" + graduate() + "]")
+            .respond(422, """{"code":"PT422","message":"START_BEFORE_PREVIOUS"}""")
         TerminalReport.expectEquals(
             feature,
             AppError.Validation("START_BEFORE_PREVIOUS"),
