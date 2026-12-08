@@ -528,7 +528,11 @@ class DefaultAppContainer(context: Context) : AppContainer {
     }
 
     override val applicantRepository: ApplicantRepository by lazy {
-        RealApplicantRepository(gateway = backend, clock = clock)
+        RealApplicantRepository(
+            gateway = backend,
+            clock = clock,
+            currentUserId = { sessionRepository.currentAccessToken()?.let { JwtClaims.subject(it) } }
+        )
     }
 
     /** الإدارة (٥١-٥٧): Fakes بحالة DEFAULT. بدّل `scenario` في كل Fake لحالتي EMPTY و ERROR. */
