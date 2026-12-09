@@ -6,6 +6,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import com.example.alumni_connect_ai_redesign.feature.account.di.AccountFeatureDependencies
+import com.example.alumni_connect_ai_redesign.feature.account.navigation.accountActionsDestination
 import com.example.alumni_connect_ai_redesign.feature.application.di.ApplicationFeatureDependencies
 import com.example.alumni_connect_ai_redesign.feature.application.navigation.applicationDetailDestination
 import com.example.alumni_connect_ai_redesign.feature.apply.di.ApplyFeatureDependencies
@@ -120,6 +122,7 @@ fun AppNavHost(
     facultyDependencies: FacultyFeatureDependencies,
     companyDependencies: CompanyFeatureDependencies,
     adminDependencies: AdminFeatureDependencies,
+    accountDependencies: AccountFeatureDependencies,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
     startDestination: String = AppRoutes.SPLASH
@@ -320,6 +323,10 @@ fun AppNavHost(
         adminDestinations(
             navController = navController,
             dependencies = adminDependencies
+        )
+        accountActionsDestination(
+            navController = navController,
+            dependencies = accountDependencies
         )
 
     }

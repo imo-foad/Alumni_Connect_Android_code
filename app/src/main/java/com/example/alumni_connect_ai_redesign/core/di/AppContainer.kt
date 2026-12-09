@@ -9,6 +9,7 @@ import com.example.alumni_connect_ai_redesign.core.network.SupabaseConfig
 import com.example.alumni_connect_ai_redesign.core.network.UrlConnectionTransport
 import com.example.alumni_connect_ai_redesign.core.security.KeystoreTokenStore
 import com.example.alumni_connect_ai_redesign.core.security.JwtClaims
+import com.example.alumni_connect_ai_redesign.data.remote.ContentUriMediaSource
 import com.example.alumni_connect_ai_redesign.data.repository.RealAuthRepository
 import com.example.alumni_connect_ai_redesign.data.repository.RealOpportunityRepository
 import com.example.alumni_connect_ai_redesign.data.remote.BackendGateway
@@ -17,6 +18,7 @@ import com.example.alumni_connect_ai_redesign.data.repository.RealApplicationRep
 import com.example.alumni_connect_ai_redesign.data.repository.RealHomeRepository
 import com.example.alumni_connect_ai_redesign.data.repository.RealProgramRepository
 import com.example.alumni_connect_ai_redesign.data.repository.RealIdentityRepository
+import com.example.alumni_connect_ai_redesign.data.repository.RealStudentDashboardRepository
 import com.example.alumni_connect_ai_redesign.data.session.DefaultSessionRepository
 import com.example.alumni_connect_ai_redesign.data.session.SupabaseTokenRefresher
 import com.example.alumni_connect_ai_redesign.core.common.AppDispatchers
@@ -99,6 +101,7 @@ import com.example.alumni_connect_ai_redesign.domain.repository.HomeRepository
 import com.example.alumni_connect_ai_redesign.domain.repository.AccountEntryRepository
 import com.example.alumni_connect_ai_redesign.domain.repository.IdentityRepository
 import com.example.alumni_connect_ai_redesign.domain.repository.InsightRepository
+import com.example.alumni_connect_ai_redesign.domain.repository.MediaByteSource
 import com.example.alumni_connect_ai_redesign.domain.repository.NotificationRepository
 import com.example.alumni_connect_ai_redesign.domain.repository.OpportunityRepository
 import com.example.alumni_connect_ai_redesign.domain.repository.ProfileRepository
@@ -375,8 +378,13 @@ class DefaultAppContainer(context: Context) : AppContainer {
     }
 
     /** نسخة واحدة عشان التغذية والخيط يتشاركوا كاش المنشورات والهويات. */
+    private val mediaByteSource: MediaByteSource by lazy {
+        ContentUriMediaSource(appContext)
+    }
+
     private val realCommunityRepository: RealCommunityRepository by lazy {
-        RealCommunityRepository(gateway = backend, cache = socialPostCache)
+        RealCommunityRepository(gateway = backend, cache = socialPostCache,
+            mediaSource = mediaByteSource)
     }
 
     private val socialPostCache: SocialPostCache by lazy { SocialPostCache() }
@@ -493,7 +501,11 @@ class DefaultAppContainer(context: Context) : AppContainer {
      * لتجربة حالة الخطأ بدّل `scenario` لـ `StudentDashboardScenario.ERROR`.
      */
     override val studentDashboardRepository: StudentDashboardRepository by lazy {
-        FakeStudentDashboardRepository(dispatchers = dispatchers)
+        if (supabase == null) {
+            FakeStudentDashboardRepository(dispatchers = dispatchers)
+        } else {
+            RealStudentDashboardRepository(gateway = backend)
+        }
     }
 
     /**

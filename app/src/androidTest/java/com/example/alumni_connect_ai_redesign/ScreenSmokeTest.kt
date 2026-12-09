@@ -22,6 +22,8 @@ import com.example.alumni_connect_ai_redesign.feature.auth.di.AuthFeatureDepende
 import com.example.alumni_connect_ai_redesign.feature.community.di.CommunityFeatureDependencies
 import com.example.alumni_connect_ai_redesign.feature.cv.di.CvFeatureDependencies
 import com.example.alumni_connect_ai_redesign.feature.admin.di.AdminFeatureDependencies
+import com.example.alumni_connect_ai_redesign.feature.credentials.di.CredentialsFeatureDependencies
+import com.example.alumni_connect_ai_redesign.feature.account.di.AccountFeatureDependencies
 import com.example.alumni_connect_ai_redesign.feature.company.di.CompanyFeatureDependencies
 import com.example.alumni_connect_ai_redesign.feature.faculty.di.FacultyFeatureDependencies
 import com.example.alumni_connect_ai_redesign.feature.home.di.HomeFeatureDependencies
@@ -340,6 +342,10 @@ private fun SmokeGraph(
         ),
         profileDependencies = ProfileFeatureDependencies(container.profileRepository),
         academicDependencies = AcademicFeatureDependencies(container.academicRepository),
+        credentialsDependencies = CredentialsFeatureDependencies(
+            credentialsRepository = container.credentialsRepository,
+            projectsRepository = container.projectsRepository
+        ),
         notificationsDependencies = NotificationsFeatureDependencies(container.notificationRepository),
         settingsDependencies = SettingsFeatureDependencies(
             settingsRepository = container.settingsRepository,
@@ -365,6 +371,7 @@ private fun SmokeGraph(
             permissionRepository = container.adminPermissionRepository,
             ownershipRepository = container.adminOwnershipRepository
         ),
+        accountDependencies = AccountFeatureDependencies(sessionRepository = container.sessionRepository),
         navController = navController,
         startDestination = startDestination
     )

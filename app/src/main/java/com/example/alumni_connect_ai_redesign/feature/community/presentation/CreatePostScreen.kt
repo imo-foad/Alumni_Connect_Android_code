@@ -105,7 +105,7 @@ fun CreatePostScreenRoute(
             if (uri != null) {
                 // الفيديو بيرجع مصغّرة null (BitmapFactory مش بيفكّه)، والشاشة
                 // بترسم السطح المحايد مكانها — مقبول لحد ما نضيف إطار حقيقي.
-                viewModel.onImagePicked(context.decodeImageThumbnail(uri))
+                viewModel.onImagePicked(context.decodeImageThumbnail(uri), uri.toString())
             }
         }
     }

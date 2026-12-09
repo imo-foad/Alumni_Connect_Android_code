@@ -31,6 +31,7 @@ import com.example.alumni_connect_ai_redesign.core.localization.appString
 import com.example.alumni_connect_ai_redesign.core.common.format.ArabicDates
 import com.example.alumni_connect_ai_redesign.core.designsystem.component.AppStat
 import com.example.alumni_connect_ai_redesign.core.designsystem.component.AppStatsGrid
+import com.example.alumni_connect_ai_redesign.feature.account.presentation.AccountTopBarButton
 
 /** لوحة الإدارة (٥١): أرقام المراجعة وصفوف المهام. السيرفر هو اللي بيتأكد إن الحساب أدمن. */
 @Composable
@@ -39,7 +40,8 @@ fun AdminDashboardScreenRoute(
     onBack: () -> Unit,
     onOpenTab: (AdminTab) -> Unit,
     onOpenJobs: () -> Unit,
-    onOpenDeletions: () -> Unit
+    onOpenDeletions: () -> Unit,
+    onOpenAccount: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     AdminDashboardScreen(
@@ -48,7 +50,8 @@ fun AdminDashboardScreenRoute(
         onRetry = viewModel::retry,
         onOpenTab = onOpenTab,
         onOpenJobs = onOpenJobs,
-        onOpenDeletions = onOpenDeletions
+        onOpenDeletions = onOpenDeletions,
+        onOpenAccount = onOpenAccount
     )
 }
 
@@ -59,7 +62,8 @@ fun AdminDashboardScreen(
     onRetry: () -> Unit,
     onOpenTab: (AdminTab) -> Unit,
     onOpenJobs: () -> Unit,
-    onOpenDeletions: () -> Unit
+    onOpenDeletions: () -> Unit,
+    onOpenAccount: () -> Unit = {}
 ) {
     val palette = LocalAppPalette.current
     AdminScreenFrame(
@@ -70,7 +74,15 @@ fun AdminDashboardScreen(
         onRetry = onRetry,
         activeTab = AdminTab.DASHBOARD,
         onSelectTab = onOpenTab,
-        topTrailing = { AppStatusPill(text = appString(R.string.ad_dash_role), tone = AppPillTone.INK) }
+        topTrailing = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                AppStatusPill(text = appString(R.string.ad_dash_role), tone = AppPillTone.INK)
+                AccountTopBarButton(onClick = onOpenAccount)
+            }
+        }
     ) {
         val dashboard = state.dashboard ?: return@AdminScreenFrame
         Text(

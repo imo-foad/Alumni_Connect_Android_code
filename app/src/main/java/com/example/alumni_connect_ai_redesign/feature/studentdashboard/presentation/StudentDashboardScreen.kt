@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.alumni_connect_ai_redesign.R
+import com.example.alumni_connect_ai_redesign.feature.account.presentation.AccountTopBarButton
 import com.example.alumni_connect_ai_redesign.core.designsystem.component.AppAvatar
 import com.example.alumni_connect_ai_redesign.core.designsystem.component.AppBanner
 import com.example.alumni_connect_ai_redesign.core.designsystem.component.AppErrorView
@@ -65,7 +66,8 @@ fun StudentDashboardScreenRoute(
     onOpenPrograms: () -> Unit,
     onOpenAcademic: () -> Unit,
     onOpenProfile: () -> Unit,
-    onSelectTab: (AppTab) -> Unit
+    onSelectTab: (AppTab) -> Unit,
+    onOpenAccount: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -77,7 +79,8 @@ fun StudentDashboardScreenRoute(
         onOpenPrograms = onOpenPrograms,
         onOpenAcademic = onOpenAcademic,
         onOpenProfile = onOpenProfile,
-        onSelectTab = onSelectTab
+        onSelectTab = onSelectTab,
+        onOpenAccount = onOpenAccount
     )
 }
 
@@ -90,7 +93,8 @@ fun StudentDashboardScreen(
     onOpenPrograms: () -> Unit,
     onOpenAcademic: () -> Unit,
     onOpenProfile: () -> Unit,
-    onSelectTab: (AppTab) -> Unit
+    onSelectTab: (AppTab) -> Unit,
+    onOpenAccount: () -> Unit = {}
 ) {
     val palette = LocalAppPalette.current
     val error = state.error
@@ -105,7 +109,8 @@ fun StudentDashboardScreen(
         DashboardHeader(
             dashboard = dashboard,
             onOpenNotifications = onOpenNotifications,
-            onOpenProfile = onOpenProfile
+            onOpenProfile = onOpenProfile,
+            onOpenAccount = onOpenAccount
         )
 
         when {
@@ -149,7 +154,8 @@ fun StudentDashboardScreen(
 private fun DashboardHeader(
     dashboard: StudentDashboard?,
     onOpenNotifications: () -> Unit,
-    onOpenProfile: () -> Unit
+    onOpenProfile: () -> Unit,
+    onOpenAccount: () -> Unit
 ) {
     val palette = LocalAppPalette.current
 
@@ -181,6 +187,8 @@ private fun DashboardHeader(
                 )
             }
         }
+
+        AccountTopBarButton(onClick = onOpenAccount)
 
         Box(
             modifier = Modifier

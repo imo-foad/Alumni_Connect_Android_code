@@ -66,6 +66,32 @@ class RealProfileRepository(
         return AppResult.Success(ProfileMapper.toDomain(ProfileRowMapper.professional(row)))
     }
 
+    /**
+     * ملخص الطالب: الاسم من `profiles` والقسم من `student_academic_records`
+     * (RLS بيرجّع صف المستخدم بس). قراءة بس، ومفيش RPC. غياب السجل الأكاديمي مش خطأ:
+     * القسم بيفضل فاضي.
+     */
+    override suspend fun loadStudentSummary(): AppResult<com.example.alumni_connect_ai_redesign.domain.model.StudentProfileSummary> {
+        val uid = userId() ?: return AppResult.Failure(AppError.Unauthorized)
+        val account = gateway.rows(
+            "rest/v1/profiles",
+            mapOf("select" to "id,full_name", "id" to "eq.$uid", "limit" to "1")
+        ).getOrReturn { return it }.firstOrNull()
+            ?: return AppResult.Failure(AppError.NotFound(PROFILE_NOT_FOUND_CODE))
+        val record = gateway.rows(
+            "rest/v1/student_academic_records",
+            mapOf("select" to "department", "limit" to "1")
+        ).getOrReturn { return it }.firstOrNull()
+        val name = AppRows.text(account, "full_name") ?: ""
+        return AppResult.Success(
+            com.example.alumni_connect_ai_redesign.domain.model.StudentProfileSummary(
+                fullName = name,
+                initial = AppRows.initial(name),
+                department = AppRows.text(record, "department") ?: ""
+            )
+        )
+    }
+
     override suspend fun saveProfessional(
         employmentStatus: EmploymentStatus,
         location: String,

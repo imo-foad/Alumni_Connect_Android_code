@@ -75,7 +75,8 @@ fun NavGraphBuilder.adminDestinations(
             onBack = { navController.navigateUp() },
             onOpenTab = navController::navigateToAdminTab,
             onOpenJobs = { navController.navigate(AppRoutes.ADMIN_JOBS) },
-            onOpenDeletions = { navController.navigate(AppRoutes.ADMIN_DELETIONS) }
+            onOpenDeletions = { navController.navigate(AppRoutes.ADMIN_DELETIONS) },
+            onOpenAccount = { navController.navigate(AppRoutes.ACCOUNT_ACTIONS) }
         )
     }
 

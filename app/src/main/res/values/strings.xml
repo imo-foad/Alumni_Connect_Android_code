@@ -573,6 +573,7 @@
     <string name="profile_row_settings">Settings</string>
     <string name="profile_row_settings_sub">Language, privacy and account</string>
     <string name="profile_cv_count">CV count</string>
+    <string name="profile_locked_reason">Opens with a verified graduate identity.</string>
     <string name="profile_open_settings">Settings</string>
     <string name="prof_title">Professional profile</string>
     <string name="prof_field_college">College</string>

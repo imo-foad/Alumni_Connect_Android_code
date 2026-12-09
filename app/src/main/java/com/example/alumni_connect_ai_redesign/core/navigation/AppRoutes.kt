@@ -126,6 +126,7 @@ object AppRoutes {
 
     /** الإعدادات: اللغة والخصوصية والحساب (الإطار ٣٦). */
     const val SETTINGS = "settings"
+    const val ACCOUNT_ACTIONS = "account/actions"
 
     /** لوحة الطالب (الإطار ٣٧) — المسار المختلف لهوية الطالب. */
     const val STUDENT_DASHBOARD = "dashboard/student"

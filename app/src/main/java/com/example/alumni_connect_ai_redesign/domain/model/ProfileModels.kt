@@ -75,3 +75,13 @@ data class CareerHistory(
     val entries: List<CareerEntry>,
     val employmentStatus: EmploymentStatus
 )
+
+/**
+ * ملخص هوية الطالب في «ملفي»: بيانات حقيقية بس (الاسم من `profiles`، والقسم من
+ * `student_academic_records`). الطالب مالوش ملف مهني، فمفيش حقول خريج هنا.
+ */
+data class StudentProfileSummary(
+    val fullName: String,
+    val initial: String,
+    val department: String
+)
