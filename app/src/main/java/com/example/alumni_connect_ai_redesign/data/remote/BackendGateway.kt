@@ -154,6 +154,14 @@ class BackendGateway(
     }
 
     /**
+     * POST متعدد الأجزاء (multipart/form-data) بيرجّع الرد مقروء.
+     * بيستخدمه رفع صور المنشورات على functions/v1/social-media-upload،
+     * والـApiClient بيسيب الـContent-Type والـbody زي ما هما.
+     */
+    suspend fun postMultipart(path: String, bytes: ByteArray, contentType: String): AppResult<Any?> =
+        apiCall(dispatchers) { api.upload(path, bytes, contentType, ApiAuth.Session) }
+
+    /**
      * رابط موقّع لملف في bucket خاص: `POST storage/v1/object/sign/<bucket>/<path>` بـ `{expiresIn}`،
      * والرد `{signedURL: "/object/sign/...?token=..."}` (اتجاه Supabase Storage، مش موثّق في docs المشروع).
      */

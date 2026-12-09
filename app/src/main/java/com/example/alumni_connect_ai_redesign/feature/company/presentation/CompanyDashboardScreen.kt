@@ -34,6 +34,7 @@ import com.example.alumni_connect_ai_redesign.core.designsystem.component.Compan
 import com.example.alumni_connect_ai_redesign.core.designsystem.token.LocalAppPalette
 import com.example.alumni_connect_ai_redesign.core.localization.appString
 import com.example.alumni_connect_ai_redesign.domain.model.CompanyDashboard
+import com.example.alumni_connect_ai_redesign.feature.account.presentation.AccountTopBarButton
 
 /** لوحة الشركة (٣٩ موثّقة، ٤٠ غير موثّقة والنشر مقفول). */
 @Composable
@@ -41,10 +42,12 @@ fun CompanyDashboardScreenRoute(
     viewModel: CompanyDashboardViewModel,
     onBack: () -> Unit,
     onOpenTab: (CompanyTab) -> Unit,
-    onCreateCompany: () -> Unit
+    onCreateCompany: () -> Unit,
+    onOpenAccount: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    CompanyDashboardScreen(state, onBack, viewModel::retry, onOpenTab, onCreateCompany)
+    CompanyDashboardScreen(state, onBack, viewModel::retry, onOpenTab, onCreateCompany,
+        onOpenAccount = onOpenAccount)
 }
 
 @Composable
@@ -53,7 +56,8 @@ fun CompanyDashboardScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onOpenTab: (CompanyTab) -> Unit,
-    onCreateCompany: () -> Unit
+    onCreateCompany: () -> Unit,
+    onOpenAccount: () -> Unit = {}
 ) {
     CompanyScreenFrame(
         title = appString(R.string.co_dash_title),
@@ -62,7 +66,8 @@ fun CompanyDashboardScreen(
         error = state.error,
         onRetry = onRetry,
         activeTab = if (state.hasNoCompany) null else CompanyTab.DASHBOARD,
-        onSelectTab = onOpenTab
+        onSelectTab = onOpenTab,
+        topTrailing = { AccountTopBarButton(onClick = onOpenAccount) }
     ) {
         if (state.hasNoCompany) {
             AppEmptyState(

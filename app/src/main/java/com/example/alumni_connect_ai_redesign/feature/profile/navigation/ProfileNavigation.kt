@@ -34,7 +34,10 @@ fun NavGraphBuilder.profileDestination(
 ) {
     composable(AppRoutes.PROFILE) {
         val factory = remember(dependencies) {
-            ProfileViewModelFactory(profileRepository = dependencies.profileRepository)
+            ProfileViewModelFactory(
+                profileRepository = dependencies.profileRepository,
+                studentDashboardRepository = dependencies.studentDashboardRepository
+            )
         }
         val viewModel: ProfileViewModel = viewModel(factory = factory)
 

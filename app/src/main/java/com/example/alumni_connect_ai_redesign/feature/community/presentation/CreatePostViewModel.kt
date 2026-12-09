@@ -31,7 +31,9 @@ const val MAX_POST_ATTACHMENTS = 10
  */
 data class PostAttachment(
     val id: String,
-    val thumbnail: ImageBitmap? = null
+    val thumbnail: ImageBitmap? = null,
+    /** URI المرفق زي ما رجع من منتقي النظام — ده اللي بيترفع فعلاً. */
+    val uri: String? = null
 )
 
 /** حالة شاشة إنشاء منشور (الإطار ٢٥). */
@@ -125,7 +127,7 @@ class CreatePostViewModel(
      * مرفق جديد من مشغّل النظام: الشاشة بتفك الصورة لمصغّرة وتبعتها هنا،
      * والحد الأقصى ١٠ مرفقات زي التصميم.
      */
-    fun onImagePicked(thumbnail: ImageBitmap?) {
+    fun onImagePicked(thumbnail: ImageBitmap?, uri: String? = null) {
         mutableState.update { state ->
             if (state.attachments.size >= MAX_POST_ATTACHMENTS) {
                 state.copy(draftError = PostDraftError.TOO_MANY_ATTACHMENTS)
@@ -133,7 +135,8 @@ class CreatePostViewModel(
                 attachmentSeq += 1
                 val updated = state.attachments + PostAttachment(
                     id = "att-" + attachmentSeq,
-                    thumbnail = thumbnail
+                    thumbnail = thumbnail,
+                    uri = uri
                 )
                 state.copy(
                     attachments = updated,
@@ -177,10 +180,10 @@ class CreatePostViewModel(
 
         viewModelScope.launch {
             when (
-                val result = communityRepository.createPost(
+                val result = communityRepository.createPostWithMedia(
                     actorId = actorId,
                     body = current.body.trim(),
-                    attachmentCount = current.attachmentCount
+                    mediaUris = current.attachments.mapNotNull { it.uri }
                 )
             ) {
                 is AppResult.Success -> mutableState.update {

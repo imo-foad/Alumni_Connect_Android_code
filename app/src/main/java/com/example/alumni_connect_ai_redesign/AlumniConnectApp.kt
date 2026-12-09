@@ -12,6 +12,7 @@ import com.example.alumni_connect_ai_redesign.core.localization.LanguageResolver
 import com.example.alumni_connect_ai_redesign.core.navigation.AppNavHost
 import com.example.alumni_connect_ai_redesign.core.theme.AlumniConnectTheme
 import com.example.alumni_connect_ai_redesign.feature.academic.di.AcademicFeatureDependencies
+import com.example.alumni_connect_ai_redesign.feature.account.di.AccountFeatureDependencies
 import com.example.alumni_connect_ai_redesign.feature.activity.di.ActivityFeatureDependencies
 import com.example.alumni_connect_ai_redesign.feature.application.di.ApplicationFeatureDependencies
 import com.example.alumni_connect_ai_redesign.feature.apply.di.ApplyFeatureDependencies
@@ -126,7 +127,10 @@ fun AlumniConnectApp() {
     }
 
     val profileDependencies = remember(container) {
-        ProfileFeatureDependencies(profileRepository = container.profileRepository)
+        ProfileFeatureDependencies(
+            profileRepository = container.profileRepository,
+            studentDashboardRepository = container.studentDashboardRepository
+        )
     }
 
     val academicDependencies = remember(container) {
@@ -194,6 +198,10 @@ fun AlumniConnectApp() {
         )
     }
 
+    val accountDependencies = remember(container) {
+        AccountFeatureDependencies(sessionRepository = container.sessionRepository)
+    }
+
     AppLocalization(language = language) {
         AlumniConnectTheme {
             AppNavHost(
@@ -222,7 +230,8 @@ fun AlumniConnectApp() {
                 studentDashboardDependencies = studentDashboardDependencies,
                 facultyDependencies = facultyDependencies,
                 companyDependencies = companyDependencies,
-                adminDependencies = adminDependencies
+                adminDependencies = adminDependencies,
+                accountDependencies = accountDependencies
             )
         }
     }

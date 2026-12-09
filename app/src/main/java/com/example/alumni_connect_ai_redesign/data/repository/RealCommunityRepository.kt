@@ -2,6 +2,7 @@ package com.example.alumni_connect_ai_redesign.data.repository
 
 import com.example.alumni_connect_ai_redesign.core.common.AppResult
 import com.example.alumni_connect_ai_redesign.core.common.error.AppError
+import com.example.alumni_connect_ai_redesign.core.json.MiniJson
 import com.example.alumni_connect_ai_redesign.data.mapper.CommunityMapper
 import com.example.alumni_connect_ai_redesign.data.mapper.SocialFeedRowMapper
 import com.example.alumni_connect_ai_redesign.data.remote.AppRows
@@ -14,6 +15,8 @@ import com.example.alumni_connect_ai_redesign.domain.model.CommunityFeedPage
 import com.example.alumni_connect_ai_redesign.domain.model.CommunityPost
 import com.example.alumni_connect_ai_redesign.domain.model.SocialActor
 import com.example.alumni_connect_ai_redesign.domain.repository.CommunityRepository
+import com.example.alumni_connect_ai_redesign.domain.repository.MediaByteSource
+import java.util.UUID
 
 /**
  * المجتمع (٢٣ و٢٤ و٢٥) من RPCs الباك إند.
@@ -34,7 +37,8 @@ import com.example.alumni_connect_ai_redesign.domain.repository.CommunityReposit
  */
 class RealCommunityRepository(
     private val gateway: BackendGateway,
-    private val cache: SocialPostCache
+    private val cache: SocialPostCache,
+    private val mediaSource: MediaByteSource? = null
 ) : CommunityRepository {
 
     @Volatile
@@ -202,6 +206,24 @@ class RealCommunityRepository(
             is AppResult.Failure -> return result
             is AppResult.Success -> result.value
         }
+        return createdFrom(row = row, actor = actor, fallbackBody = body)
+    }
+
+    /**
+     * تحويل صف `create_social_post_v2` لمنشور مجتمع — نفس تحويل createPost بالحرف،
+     * عشان createPost و publishPost يرجّعوا نفس الشكل ونفس الحالة في الكاش.
+     *
+     * الصف راجع من العقد `SocialPostV2` (docs/openapi.yaml في الباك إند):
+     * id, actor_id, actor_type, content, created_at, media, shared_post.
+     * مفيش `post_id` في الرد (بقينا بنقرا `id`)، ومفيش اسم أو بيانات هوية —
+     * عشان كده الهوية اللي نشرت بتتبعت من بره في [actor].
+     * و`content` ممكن يكون null لمنشور صور بس، وساعتها [fallbackBody] هو النص.
+     */
+    private fun createdFrom(
+        row: Map<String, Any?>,
+        actor: SocialActor,
+        fallbackBody: String
+    ): AppResult<CommunityPost> {
         val id = AppRows.text(row, "post_id") ?: AppRows.text(row, "id")
             ?: return AppResult.Failure(AppError.MalformedResponse)
         val createdAt = AppRows.text(row, "created_at")
@@ -219,7 +241,7 @@ class RealCommunityRepository(
                     can_publish = actor.canPublish,
                     company_role = actor.companyRole?.name
                 ),
-                body = AppRows.text(row, "content") ?: body,
+                body = AppRows.text(row, "content") ?: fallbackBody,
                 posted_at = createdAt,
                 channel_label = if (actor.isOrganization) "منشور جهة" else "منشور مجتمعي",
                 media_url = null,
@@ -251,6 +273,94 @@ class RealCommunityRepository(
         return if (code in REPORT_CATEGORIES) code else "OTHER"
     }
 
+    override suspend fun createPostWithMedia(
+        actorId: String,
+        body: String,
+        mediaUris: List<String>
+    ): AppResult<CommunityPost> {
+        if (mediaUris.isEmpty()) return createPost(actorId, body, 0)
+
+        val source = mediaSource
+            ?: return AppResult.Failure(AppError.Validation(MEDIA_NOT_WIRED_CODE))
+
+        val mediaIds = mutableListOf<String>()
+        for (uri in mediaUris.take(MAX_POST_MEDIA)) {
+            val bytes = source.read(uri, MAX_MEDIA_BYTES)
+                ?: return AppResult.Failure(AppError.Validation(MEDIA_UNREADABLE_CODE))
+            val mime = mimeTypeOf(uri)
+            val uploaded = when (val result = uploadMedia(actorId, bytes, mime)) {
+                is AppResult.Failure -> return result
+                is AppResult.Success -> result.value
+            }
+            mediaIds += uploaded
+        }
+
+        return publishPost(actorId = actorId, body = body, mediaIds = mediaIds)
+    }
+
+    /** multipart يدوي: الحقول اللي الـEdge Function بيقراها هي file وactor_id وalt_text. */
+    private suspend fun uploadMedia(
+        actorId: String,
+        bytes: ByteArray,
+        mimeType: String
+    ): AppResult<String> {
+        val boundary = "----alumniconnect" + UUID.randomUUID().toString().replace("-", "")
+        val head = buildString {
+            append("--").append(boundary).append("\r\n")
+            append("Content-Disposition: form-data; name=\"actor_id\"\r\n\r\n")
+            append(actorId).append("\r\n")
+            append("--").append(boundary).append("\r\n")
+            append("Content-Disposition: form-data; name=\"file\"; filename=\"upload\"\r\n")
+            append("Content-Type: ").append(mimeType).append("\r\n\r\n")
+        }.toByteArray(Charsets.UTF_8)
+        val tail = ("\r\n--" + boundary + "--\r\n").toByteArray(Charsets.UTF_8)
+        val payload = head + bytes + tail
+
+        val raw = when (
+            val result = gateway.postMultipart(
+                path = MEDIA_UPLOAD_PATH,
+                bytes = payload,
+                contentType = "multipart/form-data; boundary=" + boundary
+            )
+        ) {
+            is AppResult.Failure -> return result
+            is AppResult.Success -> result.value
+        }
+
+        val row = MiniJson.asObject(raw) ?: return AppResult.Failure(AppError.MalformedResponse)
+        val mediaId = (row["media_id"] as? String)?.takeIf { it.isNotBlank() }
+            ?: return AppResult.Failure(AppError.MalformedResponse)
+        return AppResult.Success(mediaId)
+    }
+
+    /** النشر نفسه: نفس create_social_post_v2 بس بمعرّفات الميديا. */
+    private suspend fun publishPost(
+        actorId: String,
+        body: String,
+        mediaIds: List<String>
+    ): AppResult<CommunityPost> {
+        val actor = actorById(actorId)
+            ?: return AppResult.Failure(AppError.NotFound(ACTOR_NOT_FOUND_CODE))
+        val payload = linkedMapOf<String, Any?>(
+            "p_actor_id" to actorId,
+            "p_content" to body,
+            "p_media_ids" to mediaIds
+        )
+        val row = when (val result = gateway.rpcRow(CREATE_POST_RPC, payload)) {
+            is AppResult.Failure -> return result
+            is AppResult.Success -> result.value
+        }
+        return createdFrom(row = row, actor = actor, fallbackBody = body)
+    }
+
+    private fun mimeTypeOf(uri: String): String = when {
+        uri.endsWith(".png", true) -> "image/png"
+        uri.endsWith(".webp", true) -> "image/webp"
+        // منتقي النظام بيرجّع URIs مش دايماً بامتداد — في الحالة دي بنجرّب JPEG،
+        // والـEdge Function بتتحقق من البايتات نفسها وترفض لو مش صورة مسموحة.
+        else -> "image/jpeg"
+    }
+
     private companion object {
         const val FEED_RPC = "get_social_feed_v3"
         const val ACTORS_RPC = "get_my_social_actors"
@@ -278,5 +388,9 @@ class RealCommunityRepository(
             "INAPPROPRIATE",
             "OTHER"
         )
+        const val MEDIA_UPLOAD_PATH = "functions/v1/social-media-upload"
+        const val MEDIA_UNREADABLE_CODE = "SOCIAL_MEDIA_UNREADABLE"
+        const val MAX_POST_MEDIA = 10
+        const val MAX_MEDIA_BYTES = 5 * 1024 * 1024
     }
 }

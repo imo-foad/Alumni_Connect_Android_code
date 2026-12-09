@@ -26,8 +26,8 @@ object AuthMapper {
 
     /**
      * الهويات الموثّقة بس (VERIFIED) ومن الأنواع اللي السيرفر بيرجّعها
-     * (طالب/خريج/هيئة تدريس). أي نوع أو حالة غير معروفة بتتجاهل، ومحدش بيتخمّن
-     * دوره من البريد. الهوية `isActive = false`؛ التفعيل قرار الجهاز.
+     * (طالب/خريج/هيئة تدريس/شركة/أدمن). أي نوع أو حالة غير معروفة بتتجاهل،
+     * ومحدش بيتخمّن دوره من البريد. الهوية isActive = false؛ التفعيل قرار الجهاز.
      */
     fun toIdentities(dtos: List<RemoteIdentityDto>): List<Identity> =
         dtos.filter { it.status == STATUS_VERIFIED }
@@ -39,6 +39,7 @@ object AuthMapper {
         "GRADUATE" -> IdentityKind.GRADUATE
         "FACULTY" -> IdentityKind.FACULTY
         "COMPANY" -> IdentityKind.COMPANY
+        "ADMIN" -> IdentityKind.ADMIN
         else -> null
     }
 
@@ -66,6 +67,7 @@ object AuthMapper {
             IdentityKind.GRADUATE -> "خ"
             IdentityKind.STUDENT -> "ط"
             IdentityKind.COMPANY -> "ش"
+            IdentityKind.ADMIN -> "أ"
             else -> "م"
         },
         avatarTint = if (kind == IdentityKind.STUDENT) 0xFFE2DACA else null

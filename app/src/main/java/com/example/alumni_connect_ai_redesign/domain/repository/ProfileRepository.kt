@@ -67,4 +67,13 @@ interface ProfileRepository {
         startYear: Int,
         endYear: Int
     ): AppResult<CareerHistory>
+
+    /**
+     * ملخص هوية الطالب لشاشة «ملفي» لما الحساب مالوش صف خريج. التنفيذ الافتراضي
+     * بيرجّع Forbidden، فالتنفيذات القديمة (Fake) ما تتأثرش.
+     */
+    suspend fun loadStudentSummary(): AppResult<com.example.alumni_connect_ai_redesign.domain.model.StudentProfileSummary> =
+        AppResult.Failure(
+            com.example.alumni_connect_ai_redesign.core.common.error.AppError.Forbidden("GRADUATE_PROFILE_REQUIRED")
+        )
 }

@@ -73,7 +73,8 @@ fun NavGraphBuilder.companyDestinations(
             viewModel = viewModel,
             onBack = { navController.navigateUp() },
             onOpenTab = navController::navigateToCompanyTab,
-            onCreateCompany = { navController.navigate(AppRoutes.COMPANY_NEW) }
+            onCreateCompany = { navController.navigate(AppRoutes.COMPANY_NEW) },
+            onOpenAccount = { navController.navigate(AppRoutes.ACCOUNT_ACTIONS) }
         )
     }
 

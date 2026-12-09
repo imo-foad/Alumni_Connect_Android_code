@@ -1,5 +1,6 @@
 package com.example.alumni_connect_ai_redesign.feature.profile.presentation
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +25,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -49,6 +52,8 @@ import com.example.alumni_connect_ai_redesign.core.designsystem.token.screenBott
 import com.example.alumni_connect_ai_redesign.core.designsystem.token.screenTopInset
 import com.example.alumni_connect_ai_redesign.core.localization.appString
 import com.example.alumni_connect_ai_redesign.domain.model.GraduateProfile
+import com.example.alumni_connect_ai_redesign.domain.model.StudentDashboard
+import com.example.alumni_connect_ai_redesign.domain.model.StudentProfileSummary
 
 /**
  * شاشة ٢٨ — الملف الشخصي (وحالة ٢٩: الصورة مخفية).
@@ -130,6 +135,14 @@ fun ProfileScreen(
                     error = state.error,
                     onRetry = onRetry,
                     modifier = Modifier.align(Alignment.Center)
+                )
+
+                state.studentSummary != null -> StudentProfileContent(
+                    summary = state.studentSummary,
+                    dashboard = state.studentDashboard,
+                    onOpenAcademic = onOpenAcademic,
+                    onOpenIdentities = onOpenIdentities,
+                    onOpenSettings = onOpenSettings
                 )
 
                 state.profile != null -> ProfileContent(
@@ -378,6 +391,221 @@ private fun ProfileContent(
             trailing = { ProfileChevron() },
             showDivider = false,
             onClick = onOpenSettings
+        )
+    }
+}
+
+
+/**
+ * «ملفي» لهوية الطالب: بيانات حقيقية في الرأس (الاسم والقسم والحرف)، ولافتة أدوات
+ * الملف المهني بنفس نص لوحة الطالب. المتاح للطالب فعلاً (المعلومات الأكاديمية
+ * والهويات والإعدادات) بيفتح عادي، والباقي مقفول بسطر سبب لكل صف.
+ */
+@Composable
+private fun StudentProfileContent(
+    summary: StudentProfileSummary,
+    dashboard: StudentDashboard?,
+    onOpenAcademic: () -> Unit,
+    onOpenIdentities: () -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    val palette = LocalAppPalette.current
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .screenBottomInset()
+            .padding(horizontal = AppSpacing.screenGutter)
+    ) {
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = appString(R.string.profile_title),
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontSize = 23.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 31.sp
+                ),
+                color = palette.ink,
+                modifier = Modifier.padding(top = 2.dp)
+            )
+
+            ProfileIconButton(
+                icon = R.drawable.ic_gear,
+                contentDescription = appString(R.string.profile_open_settings),
+                onClick = onOpenSettings
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AppAvatar(initial = summary.initial, size = AppDimens.avatarLargeSize)
+
+            Spacer(modifier = Modifier.size(13.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = summary.fullName,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 23.4.sp
+                    ),
+                    color = palette.ink
+                )
+                if (summary.department.isNotBlank()) {
+                    Text(
+                        text = summary.department,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 11.5.sp,
+                            lineHeight = 17.sp
+                        ),
+                        color = palette.inkTertiary,
+                        modifier = Modifier.padding(top = 1.dp)
+                    )
+                }
+                Row(modifier = Modifier.padding(top = 6.dp)) {
+                    AppChip(text = appString(R.string.sd_role))
+                }
+            }
+        }
+
+        if (dashboard != null) {
+            StudentStatsRow(dashboard = dashboard)
+        }
+
+        AppBanner(
+            text = appString(R.string.sd_banner_tools),
+            icon = R.drawable.ic_alert,
+            modifier = Modifier.padding(top = 14.dp)
+        )
+
+        AppSectionLabel(
+            text = appString(R.string.profile_section),
+            topPadding = 20.dp
+        )
+
+        val shape = RoundedCornerShape(14.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(palette.card)
+                .border(1.dp, palette.line, shape)
+                .padding(horizontal = 13.dp)
+        ) {
+            AppListRow(
+                title = appString(R.string.profile_row_academic),
+                subtitle = appString(R.string.profile_row_academic_sub),
+                leading = { ProfileTile(icon = R.drawable.ic_book) },
+                trailing = { ProfileChevron() },
+                onClick = onOpenAcademic
+            )
+
+            AppListRow(
+                title = appString(R.string.identities_title),
+                subtitle = appString(R.string.profile_row_identities_sub),
+                leading = { ProfileTile(icon = R.drawable.ic_shield) },
+                trailing = { ProfileChevron() },
+                onClick = onOpenIdentities
+            )
+
+            StudentLockedRow(title = appString(R.string.profile_row_professional))
+            StudentLockedRow(title = appString(R.string.profile_row_skills))
+            StudentLockedRow(title = appString(R.string.profile_row_career))
+            StudentLockedRow(title = appString(R.string.profile_row_credentials))
+            StudentLockedRow(title = appString(R.string.insights_title))
+            StudentLockedRow(title = appString(R.string.profile_row_cv), showDivider = false)
+        }
+
+        AppListRow(
+            title = appString(R.string.profile_row_settings),
+            subtitle = appString(R.string.profile_row_settings_sub),
+            leading = { ProfileTile(icon = R.drawable.ic_gear) },
+            trailing = { ProfileChevron() },
+            showDivider = false,
+            onClick = onOpenSettings
+        )
+    }
+}
+
+/** صف مقفول: مش بيتفتح، بأيقونة قفل وسطر سبب، وباهت شوية. */
+@Composable
+private fun StudentLockedRow(
+    title: String,
+    showDivider: Boolean = true
+) {
+    val context = LocalContext.current
+    val reason = appString(R.string.profile_locked_reason)
+
+    AppListRow(
+        title = title,
+        subtitle = reason,
+        modifier = Modifier.alpha(0.6f),
+        leading = { ProfileTile(icon = R.drawable.ic_lock) },
+        showDivider = showDivider,
+        // صف مقفول لكن قابل للّمس: بيقول السبب ومبيفتحش أي شاشة خريج.
+        onClick = { Toast.makeText(context, reason, Toast.LENGTH_SHORT).show() }
+    )
+}
+
+
+/** رقمين من لوحة الطالب (نفس عناوين التبويب الرئيسي): فرص جديدة وتسجيلات التدريب. */
+@Composable
+private fun StudentStatsRow(dashboard: StudentDashboard) {
+    val palette = LocalAppPalette.current
+    val shape = RoundedCornerShape(14.dp)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp)
+            .clip(shape)
+            .background(palette.card)
+            .border(1.dp, palette.line, shape)
+    ) {
+        StudentStatCell(
+            value = dashboard.newOpportunities.toString(),
+            label = appString(R.string.sd_stat_opportunities),
+            modifier = Modifier.weight(1f)
+        )
+        StudentStatCell(
+            value = dashboard.trainingRegistrations.toString(),
+            label = appString(R.string.sd_stat_registrations),
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun StudentStatCell(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    val palette = LocalAppPalette.current
+
+    Column(modifier = modifier.padding(horizontal = 13.dp, vertical = 11.dp)) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge,
+            color = palette.ink
+        )
+        Text(
+            text = label,
+            fontSize = 10.5.sp,
+            color = palette.inkTertiary,
+            modifier = Modifier.padding(top = 1.dp)
         )
     }
 }

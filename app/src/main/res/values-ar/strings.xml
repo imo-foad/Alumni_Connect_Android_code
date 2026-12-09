@@ -568,6 +568,7 @@
     <string name="profile_row_settings">الإعدادات</string>
     <string name="profile_row_settings_sub">اللغة والخصوصية والحساب</string>
     <string name="profile_cv_count">عدد السير</string>
+    <string name="profile_locked_reason">تفتح مع هوية خريج موثّقة.</string>
     <string name="profile_open_settings">الإعدادات</string>
     <string name="prof_title">الملف المهني</string>
     <string name="prof_field_college">الكلية</string>
