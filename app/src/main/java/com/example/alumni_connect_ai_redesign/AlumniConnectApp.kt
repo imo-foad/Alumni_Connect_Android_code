@@ -1,12 +1,20 @@
 package com.example.alumni_connect_ai_redesign
 
 import android.os.LocaleList
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.alumni_connect_ai_redesign.core.designsystem.component.DemoDataBanner
 import com.example.alumni_connect_ai_redesign.core.localization.AppLocalization
 import com.example.alumni_connect_ai_redesign.core.localization.LanguageResolver
 import com.example.alumni_connect_ai_redesign.core.navigation.AppNavHost
@@ -60,6 +68,9 @@ fun AlumniConnectApp() {
     val application = LocalContext.current.applicationContext as AlumniConnectApplication
     val container = remember(application) { application.container }
 
+    // نسخة من غير سيرفر: شريط ثابت فوق كل الشاشات بدل ما البيانات الوهمية تبان حقيقية.
+    val showDemoBanner = container.isDemoData
+
     val persistedLanguage by container.languagePreferences.language.collectAsStateWithLifecycle()
     val configuration = LocalConfiguration.current
     val systemLocales = remember(configuration) { configuration.locales.toLocaleList() }
@@ -77,10 +88,17 @@ fun AlumniConnectApp() {
         )
     }
     val registerDependencies = remember(container) {
-        RegisterFeatureDependencies(authRepository = container.authRepository)
+        RegisterFeatureDependencies(
+            authRepository = container.authRepository,
+            pendingRegistrationStore = container.pendingRegistrationStore
+        )
     }
     val verifyDependencies = remember(container) {
-        VerifyFeatureDependencies(authRepository = container.authRepository)
+        VerifyFeatureDependencies(
+            authRepository = container.authRepository,
+            sessionRepository = container.sessionRepository,
+            pendingRegistrationStore = container.pendingRegistrationStore
+        )
     }
     val homeDependencies = remember(container) {
         HomeFeatureDependencies(homeRepository = container.homeRepository)
@@ -204,35 +222,53 @@ fun AlumniConnectApp() {
 
     AppLocalization(language = language) {
         AlumniConnectTheme {
-            AppNavHost(
-                splashDependencies = splashDependencies,
-                entryDependencies = entryDependencies,
-                authDependencies = authDependencies,
-                registerDependencies = registerDependencies,
-                verifyDependencies = verifyDependencies,
-                homeDependencies = homeDependencies,
-                identitiesDependencies = identitiesDependencies,
-                opportunitiesDependencies = opportunitiesDependencies,
-                applyDependencies = applyDependencies,
-                applicationDependencies = applicationDependencies,
-                activityDependencies = activityDependencies,
-                programDependencies = programDependencies,
-                registrationDependencies = registrationDependencies,
-                recommendationsDependencies = recommendationsDependencies,
-                insightsDependencies = insightsDependencies,
-                cvDependencies = cvDependencies,
-                communityDependencies = communityDependencies,
-                profileDependencies = profileDependencies,
-                academicDependencies = academicDependencies,
-                credentialsDependencies = credentialsDependencies,
-                notificationsDependencies = notificationsDependencies,
-                settingsDependencies = settingsDependencies,
-                studentDashboardDependencies = studentDashboardDependencies,
-                facultyDependencies = facultyDependencies,
-                companyDependencies = companyDependencies,
-                adminDependencies = adminDependencies,
-                accountDependencies = accountDependencies
-            )
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (showDemoBanner) {
+                    DemoDataBanner()
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(
+                            if (showDemoBanner) {
+                                // الشريط بياخد شريط الحالة جواه، فمفيش حشو مكرر تحته.
+                                Modifier.consumeWindowInsets(WindowInsets.statusBars)
+                            } else {
+                                Modifier
+                            }
+                        )
+                ) {
+                    AppNavHost(
+                        splashDependencies = splashDependencies,
+                        entryDependencies = entryDependencies,
+                        authDependencies = authDependencies,
+                        registerDependencies = registerDependencies,
+                        verifyDependencies = verifyDependencies,
+                        homeDependencies = homeDependencies,
+                        identitiesDependencies = identitiesDependencies,
+                        opportunitiesDependencies = opportunitiesDependencies,
+                        applyDependencies = applyDependencies,
+                        applicationDependencies = applicationDependencies,
+                        activityDependencies = activityDependencies,
+                        programDependencies = programDependencies,
+                        registrationDependencies = registrationDependencies,
+                        recommendationsDependencies = recommendationsDependencies,
+                        insightsDependencies = insightsDependencies,
+                        cvDependencies = cvDependencies,
+                        communityDependencies = communityDependencies,
+                        profileDependencies = profileDependencies,
+                        academicDependencies = academicDependencies,
+                        credentialsDependencies = credentialsDependencies,
+                        notificationsDependencies = notificationsDependencies,
+                        settingsDependencies = settingsDependencies,
+                        studentDashboardDependencies = studentDashboardDependencies,
+                        facultyDependencies = facultyDependencies,
+                        companyDependencies = companyDependencies,
+                        adminDependencies = adminDependencies,
+                        accountDependencies = accountDependencies
+                    )
+                }
+            }
         }
     }
 }

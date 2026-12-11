@@ -178,7 +178,7 @@ class RealNotificationInsightRecommendationTest {
         val limited = RealRecommendationRepository(
             gateway(ScriptedTransport().respond(429, """{"error":"RATE_LIMIT_EXCEEDED","retry_after_seconds":30}"""))
         ).loadRecommendations(RecommendationFilter.ALL, PageRequest.First)
-        TerminalReport.expectEquals(feature, AppError.RateLimited(30L), failureOf(limited))
+        TerminalReport.expectEquals(feature, AppError.RateLimited(30L, "RATE_LIMIT_EXCEEDED"), failureOf(limited))
         TerminalReport.step(feature, "rate limit")
     }
 

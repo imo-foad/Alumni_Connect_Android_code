@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.alumni_connect_ai_redesign.core.common.AppResult
 import com.example.alumni_connect_ai_redesign.core.common.error.AppError
 import com.example.alumni_connect_ai_redesign.data.repository.FakeAuthRepository
+import com.example.alumni_connect_ai_redesign.data.session.PendingRegistrationStore
 import com.example.alumni_connect_ai_redesign.domain.model.RegisterRequest
 import com.example.alumni_connect_ai_redesign.domain.repository.AuthRepository
 import com.example.alumni_connect_ai_redesign.feature.register.domain.RegisterFieldError
@@ -62,14 +63,17 @@ data class RegisterUiState(
 /**
  * ViewModel شاشة التسجيل — نفس نمط شاشة الدخول:
  *
- * 1. تحقق محلي لكل الحقول قبل أي طلب.
+ * 1. تحقق محلي لكل الحقول قبل أي طلب، والهاتف بيتحوّل لـ E.164 هنا.
  * 2. نداء [AuthRepository.register] مع حالة تحميل على الزر.
- * 3. عند النجاح: إعلان الوجهة (تأكيد البريد) — من غير فتح جلسة، لأن الحساب
- *    محتاج تأكيد بريد الأول.
- * 4. عند الفشل: لافتة بالنص المناسب، والمدخلات بتفضل زي ما هي.
+ * 3. عند النجاح: بيانات التسجيل بتتحفظ في [PendingRegistrationStore] عشان
+ *    شاشة تأكيد البريد تدخّل الحساب بعد كده من غير كتابة تاني، وبعدها إعلان
+ *    الوجهة (تأكيد البريد) — من غير فتح جلسة، لأن الحساب محتاج تأكيد الأول.
+ * 4. عند الفشل: كود الخادم بيتحوّل لخطأ تحت الحقل نفسه لو الكود بيخص حقل،
+ *    وإلا لافتة بالنص المترجم، والمدخلات بتفضل زي ما هي.
  */
 class RegisterViewModel(
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val pendingRegistrationStore: PendingRegistrationStore
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(RegisterUiState())
@@ -132,30 +136,71 @@ class RegisterViewModel(
             return
         }
 
+        // الرقم اللي هيتبعت: E.164. بنعرضه في الحقل كمان عشان المستخدم يشوف
+        // الصيغة اللي الخادم استلمها بدل ما يفضل شايف الصيغة المحلية.
+        val normalizedPhone = RegisterValidation.normalizedPhone(current.phone)
+
         val request = RegisterRequest(
             fullName = current.fullName.trim(),
             email = current.email.trim(),
-            phone = current.phone.trim().ifEmpty { null },
+            phone = normalizedPhone,
             password = current.password,
             referralCode = current.referralCode.trim()
         )
 
         viewModelScope.launch {
-            mutableState.update { it.copy(isSubmitting = true, banner = null) }
+            mutableState.update {
+                it.copy(
+                    isSubmitting = true,
+                    banner = null,
+                    phone = normalizedPhone ?: it.phone
+                )
+            }
 
             when (val result = authRepository.register(request)) {
-                is AppResult.Success -> mutableState.update {
-                    it.copy(
-                        isSubmitting = false,
-                        destination = RegisterDestination.EMAIL_CONFIRMATION
-                    )
+                is AppResult.Success -> {
+                    pendingRegistrationStore.remember(request)
+                    mutableState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            destination = RegisterDestination.EMAIL_CONFIRMATION
+                        )
+                    }
                 }
 
-                is AppResult.Failure -> mutableState.update {
-                    it.copy(
-                        isSubmitting = false,
-                        banner = result.error.toBanner()
-                    )
+                is AppResult.Failure -> {
+                    val code = result.error.serverCode()
+                    mutableState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            fullNameError = if (code == "INVALID_FULL_NAME") {
+                                RegisterFieldError.NAME_TOO_SHORT
+                            } else {
+                                it.fullNameError
+                            },
+                            emailError = if (code == "INVALID_EMAIL") {
+                                RegisterFieldError.INVALID_EMAIL
+                            } else {
+                                it.emailError
+                            },
+                            phoneError = if (code == "INVALID_PHONE") {
+                                RegisterFieldError.INVALID_PHONE
+                            } else {
+                                it.phoneError
+                            },
+                            passwordError = if (code == "WEAK_PASSWORD") {
+                                RegisterFieldError.PASSWORD_TOO_SHORT
+                            } else {
+                                it.passwordError
+                            },
+                            referralError = if (code == "INVALID_SYNTHETIC_ID") {
+                                RegisterFieldError.INVALID_REFERRAL
+                            } else {
+                                it.referralError
+                            },
+                            banner = if (code in FIELD_CODES) null else result.error.toBanner()
+                        )
+                    }
                 }
             }
         }
@@ -168,13 +213,29 @@ class RegisterViewModel(
 
     /** تحويل خطأ الخادم للافتة المناسبة — البريد المسجّل ليه نصه الخاص. */
     private fun AppError.toBanner(): RegisterBanner {
-        if (this is AppError.Conflict) {
-            return if (this.code == FakeAuthRepository.EMAIL_TAKEN_CODE) {
-                RegisterBanner.EmailAlreadyRegistered
-            } else {
-                RegisterBanner.Failure(this)
-            }
+        if (this is AppError.Conflict && this.code == FakeAuthRepository.EMAIL_TAKEN_CODE) {
+            return RegisterBanner.EmailAlreadyRegistered
         }
         return RegisterBanner.Failure(this)
+    }
+
+    /** كود الخادم بأحرف كبيرة، أو `null` لو الخطأ مش جاي من الخادم بكود. */
+    private fun AppError.serverCode(): String? = when (this) {
+        is AppError.Validation -> code?.trim()?.uppercase()
+        is AppError.Conflict -> code?.trim()?.uppercase()
+        is AppError.RateLimited -> code?.trim()?.uppercase()
+        is AppError.ServerError -> code?.trim()?.uppercase()
+        else -> null
+    }
+
+    private companion object {
+        /** أكواد بتخص حقل واحد — بتتحوّل لخطأ تحت الحقل مش للافتة. */
+        val FIELD_CODES = setOf(
+            "INVALID_FULL_NAME",
+            "INVALID_EMAIL",
+            "INVALID_PHONE",
+            "WEAK_PASSWORD",
+            "INVALID_SYNTHETIC_ID"
+        )
     }
 }

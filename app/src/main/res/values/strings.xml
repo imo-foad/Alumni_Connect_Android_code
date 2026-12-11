@@ -90,6 +90,7 @@
 <string name="register_error_password_short">Password must be at least 10 characters.</string>
 <string name="register_error_referral_invalid">The trial identifier must start with SYNTH- and continue after it.</string>
 <string name="register_error_email_taken">That email is already registered. Try signing in.</string>
+<string name="register_error_referral_unknown">That trial identifier is not in the records. Check the code you were given.</string>
 <string name="nav_pending_email_confirmation">Email confirmation — next delivery</string>
 <string name="register_required">Required</string>
 <string name="verify_title">Verify email</string>
@@ -1128,4 +1129,15 @@
     <string name="credentials_delete_body">This cannot be undone.</string>
     <string name="credentials_delete_cancel">Cancel</string>
     <string name="cm_notice_saved">Saved</string>
+    <string name="demo_data_banner">Demo build · sample data, not connected to the server</string>
+    <string name="register_error_referral_not_found">That demo id is not in the identity registry. Check the number on the card and try again.</string>
+    <string name="register_error_invalid_input">One field is missing or not accepted. Check the form and try again.</string>
+    <string name="register_error_phone_taken">That phone number is already on another account.</string>
+    <string name="register_error_identity_linked">That demo id is already linked to another account.</string>
+    <string name="register_error_email_send_failed">The account was created, but the confirmation email did not go out. Use the resend link below.</string>
+    <string name="register_error_registry_unavailable">The verification service is unavailable right now. Try again shortly.</string>
+    <string name="register_error_resend_exhausted">You have used all the resend attempts. Try again later.</string>
+    <string name="register_error_resend_cooldown">A message already went out. Wait out the cooldown above and try again.</string>
+    <string name="error_email_not_confirmed">The email is not confirmed yet. Open the message, tap the link, then press the button again.</string>
+    <string name="verify_msg_wrong_password">The password you signed up with has changed. Sign in from the sign-in screen.</string>
 </resources>

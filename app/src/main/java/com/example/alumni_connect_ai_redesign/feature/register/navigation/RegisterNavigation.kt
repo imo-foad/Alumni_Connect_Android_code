@@ -24,7 +24,10 @@ fun NavGraphBuilder.registerDestination(
 ) {
     composable(AppRoutes.REGISTER) {
         val factory = remember(dependencies) {
-            RegisterViewModelFactory(authRepository = dependencies.authRepository)
+            RegisterViewModelFactory(
+                authRepository = dependencies.authRepository,
+                pendingRegistrationStore = dependencies.pendingRegistrationStore
+            )
         }
         val viewModel: RegisterViewModel = viewModel(factory = factory)
 

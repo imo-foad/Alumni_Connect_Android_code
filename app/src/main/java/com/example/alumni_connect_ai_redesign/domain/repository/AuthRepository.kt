@@ -24,6 +24,15 @@ interface AuthRepository {
     suspend fun register(request: RegisterRequest): AppResult<Unit>
 
     /**
+     * إعادة إرسال رسالة تأكيد على تسجيل لسه معلّق.
+     *
+     * نفس طلب التسجيل بـ`resend_confirmation=true`، فالخادم بيرجّع نفس الحساب
+     * المعلّق مش حساب جديد، والمهلة اللي بيحددها بترجع في [ResendOutcome].
+     */
+    suspend fun resendRegistrationConfirmation(request: RegisterRequest): AppResult<ResendOutcome> =
+        resendVerificationEmail(request.email)
+
+    /**
      * فحص حالة تأكيد البريد — شاشة ٠٥ بتناديها لما المستخدم يضغط
      * "رجعت من البريد · تحقّق من الحالة".
      */

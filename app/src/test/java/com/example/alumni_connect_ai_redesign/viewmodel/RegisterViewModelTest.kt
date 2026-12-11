@@ -1,6 +1,7 @@
 package com.example.alumni_connect_ai_redesign.viewmodel
 
 import com.example.alumni_connect_ai_redesign.data.repository.FakeAuthRepository
+import com.example.alumni_connect_ai_redesign.data.session.PendingRegistrationStore
 import com.example.alumni_connect_ai_redesign.feature.register.presentation.RegisterViewModel
 import com.example.alumni_connect_ai_redesign.testkit.TestDispatchers
 import com.example.alumni_connect_ai_redesign.testkit.TerminalReport
@@ -28,7 +29,8 @@ class RegisterViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel() = RegisterViewModel(
-        authRepository = FakeAuthRepository(TestDispatchers, latencyMillis = 0L)
+        authRepository = FakeAuthRepository(TestDispatchers, latencyMillis = 0L),
+        pendingRegistrationStore = PendingRegistrationStore()
     )
 
     @Test

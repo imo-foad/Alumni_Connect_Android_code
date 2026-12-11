@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,7 +31,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,6 +49,7 @@ import com.example.alumni_connect_ai_redesign.core.designsystem.component.AppSec
 import com.example.alumni_connect_ai_redesign.core.designsystem.component.AppTab
 import com.example.alumni_connect_ai_redesign.core.designsystem.component.AppTabBar
 import com.example.alumni_connect_ai_redesign.core.designsystem.token.AppDimens
+import com.example.alumni_connect_ai_redesign.core.designsystem.token.AppFontFamily
 import com.example.alumni_connect_ai_redesign.core.designsystem.token.AppSpacing
 import com.example.alumni_connect_ai_redesign.core.designsystem.token.AppTextStyles
 import com.example.alumni_connect_ai_redesign.core.designsystem.token.LocalAppPalette
@@ -66,8 +72,7 @@ fun StudentDashboardScreenRoute(
     onOpenPrograms: () -> Unit,
     onOpenAcademic: () -> Unit,
     onOpenProfile: () -> Unit,
-    onSelectTab: (AppTab) -> Unit,
-    onOpenAccount: () -> Unit = {}
+    onSelectTab: (AppTab) -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -79,8 +84,7 @@ fun StudentDashboardScreenRoute(
         onOpenPrograms = onOpenPrograms,
         onOpenAcademic = onOpenAcademic,
         onOpenProfile = onOpenProfile,
-        onSelectTab = onSelectTab,
-        onOpenAccount = onOpenAccount
+        onSelectTab = onSelectTab
     )
 }
 
@@ -93,8 +97,7 @@ fun StudentDashboardScreen(
     onOpenPrograms: () -> Unit,
     onOpenAcademic: () -> Unit,
     onOpenProfile: () -> Unit,
-    onSelectTab: (AppTab) -> Unit,
-    onOpenAccount: () -> Unit = {}
+    onSelectTab: (AppTab) -> Unit
 ) {
     val palette = LocalAppPalette.current
     val error = state.error
@@ -109,8 +112,7 @@ fun StudentDashboardScreen(
         DashboardHeader(
             dashboard = dashboard,
             onOpenNotifications = onOpenNotifications,
-            onOpenProfile = onOpenProfile,
-            onOpenAccount = onOpenAccount
+            onOpenProfile = onOpenProfile
         )
 
         when {
@@ -147,25 +149,34 @@ fun StudentDashboardScreen(
 }
 
 /**
- * رأس الشاشة (`.bar` بارتفاع ٦٦dp): سطر الهوية فوق، والتحية تحته، وأيقونة
- * الإشعارات والصورة الرمزية على الطرف.
+ * رأس الشاشة (`.bar`): سطر الهوية فوق، والتحية تحته، وأيقونة الإشعارات
+ * والصورة الرمزية على الطرف.
+ *
+ * ٦٦dp حد أدنى مش ارتفاع ثابت: لو الاسم طويل والتحية بقت سطرين، الرأس بيكبر
+ * بدل ما النص يطلع بره حدوده ويركب على كارت الإحصاءات اللي تحته.
+ *
+ * وكل نص هنا له [TextStyle] كامل بارتفاع سطر صريح — مش `fontSize` لوحده،
+ * لأن ده بيورّث ارتفاع سطر bodyLarge (٢٥.٥sp) على نص ١٠.٥sp، وده اللي كان
+ * بيخلي سطر الهوية يتقص من فوق.
+ *
+ * زر الحساب مش في التصميم (الإطار ٣٧ فيه الجرس والصورة الرمزية بس)، والوصول
+ * لحساب الطالب من تبويب "ملفي" ← الإعدادات.
  */
 @Composable
 private fun DashboardHeader(
     dashboard: StudentDashboard?,
     onOpenNotifications: () -> Unit,
-    onOpenProfile: () -> Unit,
-    onOpenAccount: () -> Unit
+    onOpenProfile: () -> Unit
 ) {
     val palette = LocalAppPalette.current
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(66.dp)
-            .padding(top = 6.dp, start = 16.dp, end = 12.dp),
+            .heightIn(min = HeaderMinHeight)
+            .padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
             if (dashboard != null) {
@@ -175,20 +186,20 @@ private fun DashboardHeader(
                         appString(R.string.sd_role),
                         dashboard.department
                     ),
-                    fontSize = 10.5.sp,
-                    color = palette.inkTertiary
+                    style = IdentityLineStyle,
+                    color = palette.inkTertiary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = appString(R.string.sd_greeting, dashboard.displayName),
-                    fontSize = 19.sp,
-                    lineHeight = 24.7.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = palette.ink
+                    style = GreetingStyle,
+                    color = palette.ink,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
-
-        AccountTopBarButton(onClick = onOpenAccount)
 
         Box(
             modifier = Modifier
@@ -314,7 +325,7 @@ private fun StatCell(
         )
         Text(
             text = label,
-            fontSize = 10.5.sp,
+            style = StatLabelStyle,
             color = palette.inkTertiary,
             modifier = Modifier.padding(top = 1.dp)
         )
@@ -388,16 +399,14 @@ private fun ExploreCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = row.title,
-                        fontSize = 13.5.sp,
-                        lineHeight = 18.9.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        style = RowTitleStyle,
                         color = palette.ink
                     )
                     Text(
                         text = row.subtitle,
-                        fontSize = 11.sp,
-                        lineHeight = 16.5.sp,
-                        color = palette.inkTertiary
+                        style = RowSubtitleStyle,
+                        color = palette.inkTertiary,
+                        modifier = Modifier.padding(top = 1.dp)
                     )
                 }
                 Icon(
@@ -413,6 +422,43 @@ private fun ExploreCard(
         }
     }
 }
+
+/** ارتفاع الرأس الأدنى — `.bar{height:66px}` في مستند التصميم. */
+private val HeaderMinHeight = 66.dp
+
+/** نفس سلوك التصميم: النص بيتوسّط في سطر بارتفاع ثابت من غير قص. */
+private val SdLineHeightStyle = LineHeightStyle(
+    alignment = LineHeightStyle.Alignment.Center,
+    trim = LineHeightStyle.Trim.None
+)
+
+/** ستايل نص كامل — العائلة والوزن وحجم النص وارتفاع السطر مع بعض. */
+private fun sdStyle(
+    fontSize: TextUnit,
+    lineHeight: TextUnit,
+    weight: FontWeight = FontWeight.Normal
+): TextStyle = TextStyle(
+    fontFamily = AppFontFamily.sans,
+    fontWeight = weight,
+    fontSize = fontSize,
+    lineHeight = lineHeight,
+    lineHeightStyle = SdLineHeightStyle
+)
+
+/** سطر الهوية: ١٠.٥ / ١.٥ — `.bar span` في مستند التصميم. */
+private val IdentityLineStyle = sdStyle(10.5.sp, 15.75.sp)
+
+/** التحية: ١٩ / ١.٣ — `.bar div`. */
+private val GreetingStyle = sdStyle(19.sp, 25.65.sp, FontWeight.Bold)
+
+/** وصف خانة الإحصاء: ١٠.٥ / ١.٥ — `.stats span`. */
+private val StatLabelStyle = sdStyle(10.5.sp, 15.75.sp)
+
+/** عنوان صف الاستكشاف: ١٣.٥ / ١.٤ — `.lrow .t`. */
+private val RowTitleStyle = sdStyle(13.5.sp, 18.9.sp, FontWeight.SemiBold)
+
+/** وصف صف الاستكشاف: ١١ / ١.٥ — `.lrow .s`. */
+private val RowSubtitleStyle = sdStyle(11.sp, 16.5.sp)
 
 /** صف استكشاف واحد. */
 private data class ExploreRow(

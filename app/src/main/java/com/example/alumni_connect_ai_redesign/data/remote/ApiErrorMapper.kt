@@ -20,8 +20,9 @@ fun TransportError.toAppError(): AppError = when (this) {
     is TransportError.NotFound -> AppError.NotFound(code = code)
     is TransportError.Validation -> AppError.Validation(code = code)
     is TransportError.Conflict -> AppError.Conflict(code = code)
-    is TransportError.RateLimited -> AppError.RateLimited(retryAfterSeconds = retryAfterSeconds)
-    is TransportError.Server -> AppError.ServerError(statusCode = statusCode)
+    is TransportError.RateLimited ->
+        AppError.RateLimited(retryAfterSeconds = retryAfterSeconds, code = code)
+    is TransportError.Server -> AppError.ServerError(statusCode = statusCode, code = code)
     is TransportError.Parse -> AppError.MalformedResponse
     is TransportError.Unknown -> AppError.Unknown
 }

@@ -10,7 +10,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
 class FakeAdminOwnershipRepositoryTest {
-    private val feature = "AdminOwnership"
+    private val feature = "OwnershipKind"
     private val id = "123e4567-e89b-42d3-a456-426614174000"
     private val other = "223e4567-e89b-42d3-a456-426614174000"
     private fun repo(s: AdminScenario = AdminScenario.DEFAULT) = FakeAdminOwnershipRepository(TestDispatchers, 0L, s)

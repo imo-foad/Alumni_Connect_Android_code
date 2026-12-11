@@ -383,6 +383,7 @@ private fun messageText(message: VerifyMessage): String = when (message) {
     VerifyMessage.StillPending -> appString(R.string.verify_msg_still_pending)
     VerifyMessage.Resent -> appString(R.string.verify_msg_resent)
     VerifyMessage.AttemptsExhausted -> appString(R.string.verify_msg_exhausted)
+    VerifyMessage.WrongPassword -> appString(R.string.verify_msg_wrong_password)
     is VerifyMessage.Failure -> appString(message.error.messageRes())
 }
 

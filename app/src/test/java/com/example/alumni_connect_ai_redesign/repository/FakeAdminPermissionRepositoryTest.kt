@@ -10,7 +10,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
 class FakeAdminPermissionRepositoryTest {
-    private val feature = "AdminPermission"
+    private val feature = "AdminGrantAction"
     private val id = "123e4567-e89b-42d3-a456-426614174000"
     private fun repo(s: AdminScenario = AdminScenario.DEFAULT) = FakeAdminPermissionRepository(TestDispatchers, 0L, s)
 

@@ -12,6 +12,8 @@ import com.example.alumni_connect_ai_redesign.domain.model.DeletionRequest
 import com.example.alumni_connect_ai_redesign.domain.repository.AdminDeletionRepository
 import com.example.alumni_connect_ai_redesign.domain.model.AdminReasonLimits
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** طلبا حذف (إطار ٥٦): ٢٦ نوفمبر و٢٤ نوفمبر. */
 class FakeAdminDeletionRepository(
@@ -19,6 +21,8 @@ class FakeAdminDeletionRepository(
     private val latencyMillis: Long = 400L,
     private val scenario: AdminScenario = AdminScenario.DEFAULT
 ) : AdminDeletionRepository {
+
+    private val mutex = Mutex()
 
     private val requests: MutableList<DeletionRequestDto> =
         if (scenario == AdminScenario.EMPTY) {
@@ -30,22 +34,26 @@ class FakeAdminDeletionRepository(
             )
         }
 
-    override suspend fun loadRequests(): AppResult<List<DeletionRequest>> = apiCall(dispatchers) {
-        delay(latencyMillis)
-        failIfAdminError(scenario)
-        snapshot()
+    override suspend fun loadRequests(): AppResult<List<DeletionRequest>> = mutex.withLock {
+        apiCall(dispatchers) {
+            delay(latencyMillis)
+            failIfAdminError(scenario)
+            snapshot()
+        }
     }
 
     override suspend fun decide(
         requestId: String,
         decision: DeletionDecision,
         note: String
-    ): AppResult<List<DeletionRequest>> = apiCall(dispatchers) {
-        delay(latencyMillis)
-        failIfAdminError(scenario)
-        requireAdminReason(note, AdminReasonLimits.DELETION_MIN)
-        if (!requests.removeAll { it.id == requestId }) throw TransportFailure(TransportError.NotFound("request"))
-        snapshot()
+    ): AppResult<List<DeletionRequest>> = mutex.withLock {
+        apiCall(dispatchers) {
+            delay(latencyMillis)
+            failIfAdminError(scenario)
+            requireAdminReason(note, AdminReasonLimits.DELETION_MIN)
+            if (!requests.removeAll { it.id == requestId }) throw TransportFailure(TransportError.NotFound("request"))
+            snapshot()
+        }
     }
 
     private fun snapshot(): List<DeletionRequest> = requests.map { AdminMapper.toDomain(it) }
