@@ -191,25 +191,30 @@ class RealProfileRepositoryTest {
         TerminalReport.step(feature, "career")
 
         val set = ScriptedTransport()
+            .respond(200, "[" + graduate("EMPLOYED") + "]")
             .respond(200, """{"id":"c-new","job_title":"Android Developer"}""")
             .respond(200, careerRows)
             .respond(200, "[" + graduate("EMPLOYED") + "]")
         TerminalReport.expectSuccess(feature, repo(set).setCurrentJob("Android Developer", "Nile Apps", 2026))
-        TerminalReport.expectEquals(feature, base + "rest/v1/rpc/set_current_job", set.requests[0].url)
+        TerminalReport.expectEquals(feature, base + "rest/v1/rpc/set_current_job", set.requests[1].url)
         TerminalReport.expectEquals(
             feature,
             "{\"p_company_name\":\"Nile Apps\",\"p_job_title\":\"Android Developer\",\"p_start_date\":\"2026-01-01\"}",
-            set.requests[0].body
+            set.requests[1].body
         )
         TerminalReport.step(feature, "set current job")
 
-        val early = ScriptedTransport().respond(422, """{"code":"PT422","message":"START_BEFORE_PREVIOUS"}""")
+        val early = ScriptedTransport()
+            .respond(200, "[" + graduate("EMPLOYED") + "]")
+            .respond(422, """{"code":"PT422","message":"START_BEFORE_PREVIOUS"}""")
         TerminalReport.expectEquals(
             feature,
             AppError.Validation("START_BEFORE_PREVIOUS"),
             failureOf(repo(early).setCurrentJob("A", "B", 2000))
         )
-        val student = ScriptedTransport().respond(403, """{"code":"PT403","message":"GRADUATE_PROFILE_REQUIRED"}""")
+        val student = ScriptedTransport()
+            .respond(200, "[" + graduate("EMPLOYED") + "]")
+            .respond(403, """{"code":"PT403","message":"GRADUATE_PROFILE_REQUIRED"}""")
         TerminalReport.expectEquals(
             feature,
             AppError.Forbidden("GRADUATE_PROFILE_REQUIRED"),

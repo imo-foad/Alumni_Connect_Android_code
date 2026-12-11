@@ -10,6 +10,8 @@ import com.example.alumni_connect_ai_redesign.domain.model.RegisterRequest
 import com.example.alumni_connect_ai_redesign.domain.model.ResendOutcome
 import com.example.alumni_connect_ai_redesign.domain.repository.AuthRepository
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -42,6 +44,7 @@ class FakeAuthRepository(
     private val demoAccount: DemoAccount = DemoAccount()
 ) : AuthRepository {
 
+    private val mutex = Mutex()
     /** عدد مرات إعادة الإرسال لكل بريد — في الذاكرة، وبيتصفّر مع عملية جديدة. */
     private val resendAttempts = mutableMapOf<String, Int>()
 
@@ -108,17 +111,19 @@ class FakeAuthRepository(
         if (email.contains(OFFLINE_MARKER, ignoreCase = true)) {
             return AppResult.Failure(AppError.NoInternet)
         }
-        val used = resendAttempts[email] ?: 0
-        if (used >= MAX_RESEND_ATTEMPTS) {
-            return AppResult.Failure(AppError.Validation(code = RESEND_EXHAUSTED_CODE))
-        }
-        resendAttempts[email] = used + 1
-        return AppResult.Success(
-            ResendOutcome(
-                retryAfterSeconds = RESEND_COOLDOWN_SECONDS,
-                attemptsLeft = MAX_RESEND_ATTEMPTS - (used + 1)
+        return mutex.withLock {
+            val used = resendAttempts[email] ?: 0
+            if (used >= MAX_RESEND_ATTEMPTS) {
+                return@withLock AppResult.Failure(AppError.Validation(code = RESEND_EXHAUSTED_CODE))
+            }
+            resendAttempts[email] = used + 1
+            AppResult.Success(
+                ResendOutcome(
+                    retryAfterSeconds = RESEND_COOLDOWN_SECONDS,
+                    attemptsLeft = MAX_RESEND_ATTEMPTS - (used + 1)
+                )
             )
-        )
+        }
     }
 
     companion object {

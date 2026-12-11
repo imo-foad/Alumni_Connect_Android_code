@@ -50,7 +50,7 @@ class RealIdentityRepositoryTest {
     fun onlyVerifiedKnownKindsAreKept() = runBlocking<Unit> {
         val body = "[" + listOf(
             row("STUDENT", "VERIFIED"), row("GRADUATE", "PENDING"),
-            row("FACULTY", "REVOKED"), row("ADMIN", "VERIFIED"), row("STUDENT", "VERIFIED")
+            row("FACULTY", "REVOKED"), row("UNKNOWN", "VERIFIED"), row("STUDENT", "VERIFIED")
         ).joinToString(",") + "]"
         val list = TerminalReport.expectSuccess(feature, repo(ScriptedTransport().respond(200, body)).loadIdentities())
         TerminalReport.expectEquals(feature, listOf("identity-student"), list.map { it.id })

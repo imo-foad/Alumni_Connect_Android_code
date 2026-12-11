@@ -34,5 +34,9 @@ data class EmailVerification(
  */
 data class ResendOutcome(
     val retryAfterSeconds: Int,
-    val attemptsLeft: Int
+    /**
+     * المحاولات المتبقية لو الخادم بيعدّها بنفسه. `null` معناها إن الشاشة
+     * بتعدّها محلياً (دالة register ما بترجّعش عدد المحاولات).
+     */
+    val attemptsLeft: Int? = null
 )

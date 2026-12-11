@@ -10,7 +10,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
 class FakeAdminModerationRepositoryTest {
-    private val feature = "AdminModeration"
+    private val feature = "ModerationAction"
     private fun repo(s: AdminScenario = AdminScenario.DEFAULT) = FakeAdminModerationRepository(TestDispatchers, 0L, s)
 
     @Test

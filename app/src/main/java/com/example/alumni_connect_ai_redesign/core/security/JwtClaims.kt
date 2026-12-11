@@ -1,8 +1,8 @@
 package com.example.alumni_connect_ai_redesign.core.security
 
+import android.util.Base64
 import com.example.alumni_connect_ai_redesign.core.json.MiniJson
 import com.example.alumni_connect_ai_redesign.core.json.MiniJsonException
-import java.io.ByteArrayOutputStream
 
 /**
  * قراءة معرّف المستخدم (`sub`) من توكن الوصول. بدون تحقق من التوقيع: السيرفر هو
@@ -23,22 +23,25 @@ object JwtClaims {
         return (claims?.get("sub") as? String)?.takeIf { it.isNotBlank() }
     }
 
-    private const val ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
-
+    @Suppress("NewApi")
     private fun decodeBase64Url(text: String): ByteArray? {
-        val out = ByteArrayOutputStream()
-        var buffer = 0
-        var bits = 0
-        for (c in text.trimEnd('=')) {
-            val value = ALPHABET.indexOf(c)
-            if (value < 0) return null
-            buffer = (buffer shl 6) or value
-            bits += 6
-            if (bits >= 8) {
-                bits -= 8
-                out.write((buffer shr bits) and 0xFF)
+        return try {
+            val sanitized = text.trim()
+            try {
+                Base64.decode(
+                    sanitized,
+                    Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP
+                )
+            } catch (_: Throwable) {
+                val padded = when (sanitized.length % 4) {
+                    2 -> "$sanitized=="
+                    3 -> "$sanitized="
+                    else -> sanitized
+                }
+                java.util.Base64.getUrlDecoder().decode(padded.replace('-', '+').replace('_', '/'))
             }
+        } catch (_: Exception) {
+            null
         }
-        return out.toByteArray()
     }
 }

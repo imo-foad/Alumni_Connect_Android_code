@@ -13,6 +13,8 @@ import com.example.alumni_connect_ai_redesign.domain.model.ReviewCompany
 import com.example.alumni_connect_ai_redesign.domain.repository.AdminCompanyReviewRepository
 import com.example.alumni_connect_ai_redesign.domain.model.AdminReasonLimits
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** ثلاث شركات معلّقة (إطار ٥٢ بيعرض الأولى: Delta Insights · سارة · ١٠ نوفمبر). */
 class FakeAdminCompanyReviewRepository(
@@ -20,6 +22,8 @@ class FakeAdminCompanyReviewRepository(
     private val latencyMillis: Long = 400L,
     private val scenario: AdminScenario = AdminScenario.DEFAULT
 ) : AdminCompanyReviewRepository {
+
+    private val mutex = Mutex()
 
     private val queue: MutableList<ReviewCompanyDto> =
         if (scenario == AdminScenario.EMPTY) {
@@ -32,22 +36,26 @@ class FakeAdminCompanyReviewRepository(
             )
         }
 
-    override suspend fun loadQueue(): AppResult<List<ReviewCompany>> = apiCall(dispatchers) {
-        delay(latencyMillis)
-        failIfAdminError(scenario)
-        snapshot()
+    override suspend fun loadQueue(): AppResult<List<ReviewCompany>> = mutex.withLock {
+        apiCall(dispatchers) {
+            delay(latencyMillis)
+            failIfAdminError(scenario)
+            snapshot()
+        }
     }
 
     override suspend fun decide(
         companyId: String,
         decision: CompanyDecision,
         reason: String
-    ): AppResult<List<ReviewCompany>> = apiCall(dispatchers) {
-        delay(latencyMillis)
-        failIfAdminError(scenario)
-        requireAdminReason(reason, AdminReasonLimits.DECISION_MIN)
-        if (!queue.removeAll { it.id == companyId }) throw TransportFailure(TransportError.NotFound("company"))
-        snapshot()
+    ): AppResult<List<ReviewCompany>> = mutex.withLock {
+        apiCall(dispatchers) {
+            delay(latencyMillis)
+            failIfAdminError(scenario)
+            requireAdminReason(reason, AdminReasonLimits.DECISION_MIN)
+            if (!queue.removeAll { it.id == companyId }) throw TransportFailure(TransportError.NotFound("company"))
+            snapshot()
+        }
     }
 
     private fun snapshot(): List<ReviewCompany> = queue.map { AdminMapper.toDomain(it) }

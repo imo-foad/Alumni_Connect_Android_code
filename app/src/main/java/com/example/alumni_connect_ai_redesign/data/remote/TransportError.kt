@@ -15,8 +15,8 @@ sealed class TransportError {
     data class NotFound(val code: String? = null) : TransportError()
     data class Validation(val code: String? = null) : TransportError()
     data class Conflict(val code: String? = null) : TransportError()
-    data class RateLimited(val retryAfterSeconds: Long? = null) : TransportError()
-    data class Server(val statusCode: Int) : TransportError()
+    data class RateLimited(val retryAfterSeconds: Long? = null, val code: String? = null) : TransportError()
+    data class Server(val statusCode: Int, val code: String? = null) : TransportError()
     data object Parse : TransportError()
     data object Unknown : TransportError()
 }

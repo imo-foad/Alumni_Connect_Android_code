@@ -8,6 +8,8 @@ import com.example.alumni_connect_ai_redesign.domain.repository.SessionRepositor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -24,6 +26,7 @@ class FakeSessionRepository(
     startSignedIn: Boolean = false
 ) : SessionRepository {
 
+    private val mutex = Mutex()
     private val mutableState = MutableStateFlow<SessionState>(SessionState.SignedOut)
     override val state: StateFlow<SessionState> = mutableState.asStateFlow()
 
@@ -31,31 +34,39 @@ class FakeSessionRepository(
 
     override suspend fun restore() {
         withContext(dispatchers.io) {
-            val tokens = persisted
-            mutableState.value = if (tokens == null) {
-                SessionState.SignedOut
-            } else {
-                SessionState.Authenticated(tokens)
+            mutex.withLock {
+                val tokens = persisted
+                mutableState.value = if (tokens == null) {
+                    SessionState.SignedOut
+                } else {
+                    SessionState.Authenticated(tokens)
+                }
             }
         }
     }
 
     override suspend fun save(tokens: AccountTokens) {
         withContext(dispatchers.io) {
-            persisted = tokens
-            mutableState.value = SessionState.Authenticated(tokens)
+            mutex.withLock {
+                persisted = tokens
+                mutableState.value = SessionState.Authenticated(tokens)
+            }
         }
     }
 
     override suspend fun clear() {
         withContext(dispatchers.io) {
-            persisted = null
-            mutableState.value = SessionState.SignedOut
+            mutex.withLock {
+                persisted = null
+                mutableState.value = SessionState.SignedOut
+            }
         }
     }
 
     override suspend fun currentAccessToken(): String? = withContext(dispatchers.io) {
-        mutableState.value.accessTokenOrNull()
+        mutex.withLock {
+            mutableState.value.accessTokenOrNull()
+        }
     }
 
     private companion object {

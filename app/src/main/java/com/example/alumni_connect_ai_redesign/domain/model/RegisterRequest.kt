@@ -11,5 +11,7 @@ data class RegisterRequest(
     val email: String,
     val phone: String?,
     val password: String,
-    val referralCode: String
+    val referralCode: String,
+    /** طلب إعادة إرسال رسالة التأكيد على نفس التسجيل (`resend_confirmation`). */
+    val resendConfirmation: Boolean = false
 )

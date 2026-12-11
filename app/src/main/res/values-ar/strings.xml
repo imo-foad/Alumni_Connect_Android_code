@@ -85,6 +85,7 @@
 <string name="register_error_password_short">كلمة المرور 10 أحرف على الأقل.</string>
 <string name="register_error_referral_invalid">المعرّف التجريبي لازم يبدأ بـ SYNTH- ويكمّل بعده.</string>
 <string name="register_error_email_taken">البريد مسجّل بالفعل. جرّب تسجيل الدخول.</string>
+<string name="register_error_referral_unknown">المعرّف التجريبي مش موجود في السجلات. راجع الكود اللي معاك.</string>
 <string name="nav_pending_email_confirmation">تأكيد البريد — التسليم الجاي</string>
 <string name="register_required">إلزامي</string>
 <string name="verify_title">تأكيد البريد</string>
@@ -1123,4 +1124,15 @@
     <string name="credentials_delete_body">الحذف نهائي ومش ممكن الرجوع فيه.</string>
     <string name="credentials_delete_cancel">إلغاء</string>
     <string name="cm_notice_saved">تم الحفظ</string>
+    <string name="demo_data_banner">نسخة تجريبية · بيانات وهمية، التطبيق مش متصل بالسيرفر</string>
+    <string name="register_error_referral_not_found">المعرّف التجريبي ده مش في سجل الهويات. راجع الرقم اللي على الكارت وجرّب تاني.</string>
+    <string name="register_error_invalid_input">فيه خانة ناقصة أو مش مقبولة. راجع البيانات وجرّب تاني.</string>
+    <string name="register_error_phone_taken">الرقم ده مسجّل على حساب تاني.</string>
+    <string name="register_error_identity_linked">المعرّف التجريبي ده مربوط بحساب تاني بالفعل.</string>
+    <string name="register_error_email_send_failed">الحساب اتعمل، بس رسالة التأكيد ما اتبعتتش. جرّب «إعادة إرسال الرابط» تحت.</string>
+    <string name="register_error_registry_unavailable">خدمة التحقق مش متاحة دلوقتي. جرّب تاني بعد شوية.</string>
+    <string name="register_error_resend_exhausted">وصلت لحد المحاولات المسموح بيها. جرّب تاني بعد شوية.</string>
+    <string name="register_error_resend_cooldown">اتبعتت رسالة قبل كده. استنى المهلة اللي فوق وجرّب تاني.</string>
+    <string name="error_email_not_confirmed">الإيميل لسه ما اتأكدش. افتح الرسالة ودوس على الرابط، وبعدها اضغط الزرار تاني.</string>
+    <string name="verify_msg_wrong_password">الباسورد اللي سجّلت بيه اتغيّر. سجّل دخول من شاشة الدخول.</string>
 </resources>

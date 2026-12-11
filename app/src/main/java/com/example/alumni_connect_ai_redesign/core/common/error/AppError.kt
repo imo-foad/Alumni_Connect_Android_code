@@ -49,11 +49,17 @@ sealed class AppError {
     /** 409 — تعارض مع حالة موجودة، مثل بريد مسجّل مسبقاً. */
     data class Conflict(val code: String? = null) : AppError()
 
-    /** 429 — تجاوز حد الطلبات، مع مدة انتظار إن أوضحها الباك إند. */
-    data class RateLimited(val retryAfterSeconds: Long? = null) : AppError()
+    /**
+     * 429 — تجاوز حد الطلبات، مع مدة انتظار إن أوضحها الباك إند، وكود الخادم
+     * اللي بيفرّق بين "استنى المهلة" و"خلصت المحاولات".
+     */
+    data class RateLimited(
+        val retryAfterSeconds: Long? = null,
+        val code: String? = null
+    ) : AppError()
 
-    /** 5xx — خطأ من جهة السيرفر. */
-    data class ServerError(val statusCode: Int) : AppError()
+    /** 5xx — خطأ من جهة السيرفر، مع كوده لو الرد فيه واحد. */
+    data class ServerError(val statusCode: Int, val code: String? = null) : AppError()
 
     /** الاستجابة مش مطابقة للعقد، أو فشل تحليل JSON. */
     object MalformedResponse : AppError()

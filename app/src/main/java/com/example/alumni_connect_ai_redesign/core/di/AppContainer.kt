@@ -20,6 +20,7 @@ import com.example.alumni_connect_ai_redesign.data.repository.RealProgramReposit
 import com.example.alumni_connect_ai_redesign.data.repository.RealIdentityRepository
 import com.example.alumni_connect_ai_redesign.data.repository.RealStudentDashboardRepository
 import com.example.alumni_connect_ai_redesign.data.session.DefaultSessionRepository
+import com.example.alumni_connect_ai_redesign.data.session.PendingRegistrationStore
 import com.example.alumni_connect_ai_redesign.data.session.SupabaseTokenRefresher
 import com.example.alumni_connect_ai_redesign.core.common.AppDispatchers
 import com.example.alumni_connect_ai_redesign.core.common.DefaultAppDispatchers
@@ -138,7 +139,14 @@ import com.example.alumni_connect_ai_redesign.domain.repository.ProjectsReposito
 interface AppContainer {
     val dispatchers: AppDispatchers
     val authRepository: AuthRepository
+
+    /** true = التطبيق شغال على المستودعات الوهمية (مفيش SUPABASE_URL/مفتاح وقت البناء). */
+    val isDemoData: Boolean
+
     val sessionRepository: SessionRepository
+
+    /** بيانات آخر تسجيل مستني تأكيد البريد — في الذاكرة، بتستخدمها شاشة ٠٥. */
+    val pendingRegistrationStore: PendingRegistrationStore
     val homeRepository: HomeRepository
     val identityRepository: IdentityRepository
     val accountEntryRepository: AccountEntryRepository
@@ -212,6 +220,15 @@ class DefaultAppContainer(context: Context) : AppContainer {
         val fake = FakeAuthRepository(dispatchers = dispatchers, demoAccount = demoAccount)
         if (supabase == null) fake else RealAuthRepository(apiClient, clock, dispatchers, fake)
     }
+
+    /**
+     * نفس شرط اختيار المستودعات الوهمية. الشريط اللي فوق الشاشات بيقرأه، عشان
+     * نسخة اتكتبت من غير SUPABASE_URL تبان إنها تجريبية بدل ما تبان حقيقية.
+     */
+    override val isDemoData: Boolean
+        get() = supabase == null
+
+    override val pendingRegistrationStore: PendingRegistrationStore = PendingRegistrationStore()
 
     override val sessionRepository: SessionRepository by lazy {
         if (supabase == null) {

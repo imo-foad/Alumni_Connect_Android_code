@@ -14,6 +14,7 @@ import com.example.alumni_connect_ai_redesign.domain.repository.ApplicationRepos
 import java.util.Calendar
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * حالات المستودع التجريبي:
@@ -43,7 +44,7 @@ class FakeApplicationRepository(
     private val now: () -> Long = { System.currentTimeMillis() }
 ) : ApplicationRepository {
 
-    private val submitted = mutableMapOf<String, Application>()
+    private val submitted = ConcurrentHashMap<String, Application>()
 
     override suspend fun loadTarget(opportunityId: String): AppResult<ApplicationTarget> {
         withContext(dispatchers.io) { delay(latencyMillis) }

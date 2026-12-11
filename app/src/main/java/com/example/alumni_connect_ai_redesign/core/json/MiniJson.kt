@@ -198,10 +198,15 @@ object MiniJson {
             val start = pos
             while (pos < s.length && s[pos] in "+-0123456789.eE") pos++
             val text = s.substring(start, pos)
-            if (text.any { it == '.' || it == 'e' || it == 'E' }) {
-                return text.toDoubleOrNull() ?: fail("bad number")
+            return try {
+                if (text.any { it == '.' || it == 'e' || it == 'E' }) {
+                    text.toDoubleOrNull() ?: text.toLongOrNull() ?: 0.0
+                } else {
+                    text.toLongOrNull() ?: text.toDoubleOrNull() ?: 0L
+                }
+            } catch (e: Exception) {
+                0L
             }
-            return text.toLongOrNull() ?: text.toDoubleOrNull() ?: fail("bad number")
         }
     }
 }

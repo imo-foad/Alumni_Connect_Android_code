@@ -139,8 +139,8 @@ class ApiClient(
             404 -> TransportError.NotFound(code)
             408 -> TransportError.Timeout
             409 -> TransportError.Conflict(code)
-            429 -> TransportError.RateLimited(retryAfter)
-            in 500..599 -> TransportError.Server(response.status)
+            429 -> TransportError.RateLimited(retryAfter, code)
+            in 500..599 -> TransportError.Server(response.status, code)
             else -> TransportError.Validation(code)
         }
     }

@@ -4,8 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.alumni_connect_ai_redesign.core.common.AppResult
 import com.example.alumni_connect_ai_redesign.core.common.error.AppError
+import com.example.alumni_connect_ai_redesign.data.session.PendingRegistrationStore
 import com.example.alumni_connect_ai_redesign.domain.model.EmailVerificationStatus
+import com.example.alumni_connect_ai_redesign.domain.model.RegisterRequest
 import com.example.alumni_connect_ai_redesign.domain.repository.AuthRepository
+import com.example.alumni_connect_ai_redesign.domain.repository.SessionRepository
 import com.example.alumni_connect_ai_redesign.feature.verify.domain.VerifyFormat
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -28,6 +31,9 @@ sealed interface VerifyMessage {
 
     /** خلصت المحاولات المسموحة. */
     data object AttemptsExhausted : VerifyMessage
+
+    /** الباسورد اللي اتسجّل بيه بقى غلط (اتغيّر من مكان تاني). */
+    data object WrongPassword : VerifyMessage
 
     /** فشل تاني (شبكة، خادم...) بنصه المترجم. */
     data class Failure(val error: AppError) : VerifyMessage
@@ -69,7 +75,9 @@ data class VerifyUiState(
  */
 class VerifyViewModel(
     private val authRepository: AuthRepository,
-    private val email: String
+    private val email: String,
+    private val sessionRepository: SessionRepository,
+    private val pendingRegistrationStore: PendingRegistrationStore
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(
@@ -81,6 +89,17 @@ class VerifyViewModel(
 
     fun checkStatus() {
         if (mutableState.value.isChecking) return
+
+        // فيه تسجيل معلّق من شاشة ٠٤: الباسورد محفوظ في الذاكرة، فبنحاول ندخل
+        // بيه على طول. لو البريد اتأكد الدخول بينجح وبنروح للتطبيق، ولو لسه
+        // الخادم بيرد EMAIL_NOT_CONFIRMED بنعرض "لسه معلّق" من غير ما نطلب
+        // من المستخدم يكتب أي حاجة تاني.
+        val pending = pendingRegistrationStore.pendingFor(email)
+        if (pending != null) {
+            signInWithStoredCredentials(pending)
+            return
+        }
+
         mutableState.update { it.copy(isChecking = true, message = null) }
 
         viewModelScope.launch {
@@ -111,14 +130,23 @@ class VerifyViewModel(
         if (!current.canResend) return
         mutableState.update { it.copy(isResending = true, message = null) }
 
+        val pending = pendingRegistrationStore.pendingFor(email)
+
         viewModelScope.launch {
-            when (val result = authRepository.resendVerificationEmail(email)) {
+            val result = if (pending != null) {
+                authRepository.resendRegistrationConfirmation(pending)
+            } else {
+                authRepository.resendVerificationEmail(email)
+            }
+
+            when (result) {
                 is AppResult.Success -> {
                     val outcome = result.value
+                    val left = outcome.attemptsLeft ?: (current.resendAttemptsLeft - 1)
                     mutableState.update {
                         it.copy(
                             isResending = false,
-                            resendAttemptsLeft = outcome.attemptsLeft,
+                            resendAttemptsLeft = left.coerceAtLeast(0),
                             message = VerifyMessage.Resent
                         )
                     }
@@ -127,13 +155,65 @@ class VerifyViewModel(
 
                 is AppResult.Failure -> {
                     val error = result.error
+                    val code = error.serverCode()
                     mutableState.update {
                         it.copy(
                             isResending = false,
-                            message = if (error is AppError.Validation) {
-                                VerifyMessage.AttemptsExhausted
-                            } else {
-                                VerifyMessage.Failure(error)
+                            message = when {
+                                code == "EMAIL_RESEND_MAX_ATTEMPTS" -> VerifyMessage.AttemptsExhausted
+                                code == "RESEND_ATTEMPTS_EXHAUSTED" -> VerifyMessage.AttemptsExhausted
+                                code == "EMAIL_RESEND_COOLDOWN" -> VerifyMessage.Resent
+                                else -> VerifyMessage.Failure(error)
+                            }
+                        )
+                    }
+                    if (code == "EMAIL_RESEND_COOLDOWN") {
+                        startCountdown((error as AppError.RateLimited).retryAfterSeconds?.toInt() ?: 60)
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * الدخول بالإيميل والباسورد المحفوظين بعد التأكيد.
+     *
+     * نجاح = الجلسة بتتحفظ والانتقال للتطبيق. فشل `EMAIL_NOT_CONFIRMED` = البريد
+     * لسه ما اتأكدش (المستخدم رجع من غير ما يدوس على الرابط).
+     */
+    private fun signInWithStoredCredentials(pending: RegisterRequest) {
+        mutableState.update { it.copy(isChecking = true, message = null) }
+
+        viewModelScope.launch {
+            when (val result = authRepository.signIn(pending.email, pending.password)) {
+                is AppResult.Success -> {
+                    val saved = runCatching { sessionRepository.save(result.value) }
+                    if (saved.isFailure) {
+                        mutableState.update {
+                            it.copy(
+                                isChecking = false,
+                                message = VerifyMessage.Failure(AppError.SecureStorage)
+                            )
+                        }
+                        return@launch
+                    }
+                    pendingRegistrationStore.clear()
+                    mutableState.update {
+                        it.copy(isChecking = false, navigateToConfirmed = true)
+                    }
+                }
+
+                is AppResult.Failure -> {
+                    val error = result.error
+                    val notConfirmed = error is AppError.Validation &&
+                        error.code?.trim()?.equals("EMAIL_NOT_CONFIRMED", ignoreCase = true) == true
+                    mutableState.update {
+                        it.copy(
+                            isChecking = false,
+                            message = when {
+                                notConfirmed -> VerifyMessage.StillPending
+                                error == AppError.Unauthorized -> VerifyMessage.WrongPassword
+                                else -> VerifyMessage.Failure(error)
                             }
                         )
                     }
@@ -141,6 +221,15 @@ class VerifyViewModel(
             }
         }
     }
+
+    /** كود الخادم بأحرف كبيرة، أو `null` لو الخطأ مش جاي من الخادم بكود. */
+    private fun AppError.serverCode(): String? = when (this) {
+        is AppError.Validation -> code
+        is AppError.Conflict -> code
+        is AppError.RateLimited -> code
+        is AppError.ServerError -> code
+        else -> null
+    }?.trim()?.uppercase()
 
     /** المهلة التنازلية — كل ثانية بتنقص، ولما توصل صفر الزر بيتفتح. */
     private fun startCountdown(seconds: Int) {

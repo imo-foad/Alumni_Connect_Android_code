@@ -33,15 +33,22 @@ fun NavGraphBuilder.verifyPendingDestination(
     ) { entry ->
         val email = entry.arguments?.getString(AppRoutes.VERIFY_EMAIL_ARG).orEmpty()
         val factory = remember(dependencies, email) {
-            VerifyViewModelFactory(authRepository = dependencies.authRepository, email = email)
+            VerifyViewModelFactory(
+                authRepository = dependencies.authRepository,
+                email = email,
+                sessionRepository = dependencies.sessionRepository,
+                pendingRegistrationStore = dependencies.pendingRegistrationStore
+            )
         }
         val viewModel: VerifyViewModel = viewModel(factory = factory)
 
         VerifyScreenRoute(
             viewModel = viewModel,
             onBack = { navController.navigateUp() },
+            // بعد التأكيد الجلسة بتبقى محفوظة، فبنروح للتطبيق على طول بدل ما
+            // نعيد تسجيل الدخول تاني (المستخدم دخل بالباسورد المحفوظ).
             onVerified = {
-                navController.navigate(AppRoutes.verifyConfirmed(email)) {
+                navController.navigate(AppRoutes.MAIN) {
                     popUpTo(AppRoutes.VERIFY_PENDING) { inclusive = true }
                     launchSingleTop = true
                 }

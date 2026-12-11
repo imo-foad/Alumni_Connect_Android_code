@@ -38,8 +38,7 @@ fun NavGraphBuilder.studentDashboardDestination(
             onOpenPrograms = { navController.navigate(AppRoutes.ACTIVITY) },
             onOpenAcademic = { navController.navigate(AppRoutes.PROFILE_ACADEMIC) },
             onOpenProfile = { navController.navigateToTab(AppTab.PROFILE) },
-            onSelectTab = { tab -> navController.navigateToTab(tab) },
-            onOpenAccount = { navController.navigate(AppRoutes.ACCOUNT_ACTIONS) }
+            onSelectTab = { tab -> navController.navigateToTab(tab) }
         )
     }
 }

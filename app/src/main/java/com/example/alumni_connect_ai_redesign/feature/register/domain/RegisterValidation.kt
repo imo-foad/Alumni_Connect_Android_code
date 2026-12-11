@@ -1,5 +1,7 @@
 package com.example.alumni_connect_ai_redesign.feature.register.domain
 
+import com.example.alumni_connect_ai_redesign.core.common.PhoneFormat
+
 /** أنواع أخطاء حقول التسجيل — النص المعروض بيتحدد في طبقة العرض. */
 enum class RegisterFieldError {
     /** الحقل الإلزامي فاضي. */
@@ -59,17 +61,20 @@ object RegisterValidation {
         }
     }
 
-    /** الهاتف اختياري: فاضي = مقبول، وغير فاضي لازم يكون موبايل مصري. */
+    /**
+     * الهاتف اختياري: فاضي = مقبول، وغير فاضي لازم يتحوّل لرقم E.164 صالح.
+     *
+     * بنتحقق بالصيغة اللي هتتبعت للخادم بالظبط، مش بصيغة محلية أوسع: الرقم
+     * المحلي بيتحوّل الأول ([normalizedPhone]) وبعدها بنقيسه على E.164.
+     */
     fun validatePhone(value: String): RegisterFieldError? {
         val trimmed = value.trim()
         if (trimmed.isEmpty()) return null
-        val digitsOnly = trimmed.filter { it.isDigit() || it == '+' }
-        return if (EGYPT_MOBILE_PATTERN.matches(digitsOnly)) {
-            null
-        } else {
-            RegisterFieldError.INVALID_PHONE
-        }
+        return if (PhoneFormat.toE164(trimmed) != null) null else RegisterFieldError.INVALID_PHONE
     }
+
+    /** الرقم اللي بيتبعت للخادم: E.164، أو `null` لو المستخدم سابه فاضي. */
+    fun normalizedPhone(value: String): String? = PhoneFormat.toE164(value)
 
     fun validatePassword(value: String): RegisterFieldError? = when {
         value.isEmpty() -> RegisterFieldError.EMPTY

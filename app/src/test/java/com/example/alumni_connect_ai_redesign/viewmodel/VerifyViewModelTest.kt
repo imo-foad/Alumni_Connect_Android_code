@@ -1,6 +1,8 @@
 package com.example.alumni_connect_ai_redesign.viewmodel
 
 import com.example.alumni_connect_ai_redesign.data.repository.FakeAuthRepository
+import com.example.alumni_connect_ai_redesign.data.repository.FakeSessionRepository
+import com.example.alumni_connect_ai_redesign.data.session.PendingRegistrationStore
 import com.example.alumni_connect_ai_redesign.feature.verify.presentation.VerifyMessage
 import com.example.alumni_connect_ai_redesign.feature.verify.presentation.VerifyViewModel
 import com.example.alumni_connect_ai_redesign.testkit.TestDispatchers
@@ -30,7 +32,9 @@ class VerifyViewModelTest {
 
     private fun viewModel(email: String = "sara@example.com") = VerifyViewModel(
         authRepository = FakeAuthRepository(TestDispatchers, latencyMillis = 0L),
-        email = email
+        email = email,
+        sessionRepository = FakeSessionRepository(TestDispatchers),
+        pendingRegistrationStore = PendingRegistrationStore()
     )
 
     @Test
