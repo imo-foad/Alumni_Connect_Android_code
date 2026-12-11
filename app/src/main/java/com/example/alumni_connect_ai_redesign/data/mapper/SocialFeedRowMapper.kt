@@ -5,6 +5,7 @@ import com.example.alumni_connect_ai_redesign.data.remote.dto.CommunityPostDto
 import com.example.alumni_connect_ai_redesign.data.remote.dto.SocialActorDto
 import com.example.alumni_connect_ai_redesign.data.remote.dto.ThreadCommentDto
 import com.example.alumni_connect_ai_redesign.data.remote.dto.ThreadReplyDto
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * قراءة صفوف المجتمع من ردود PostgREST.
@@ -33,18 +34,30 @@ object SocialFeedRowMapper {
         return cursor.substring(0, at) to cursor.substring(at + 1)
     }
 
-    fun post(row: Map<String, Any?>): CommunityPostDto? {
+    private val sessionCache = ConcurrentHashMap<String, String>()
+
+    suspend fun post(
+        row: Map<String, Any?>,
+        createSignedUrl: suspend (String) -> String? = { null }
+    ): CommunityPostDto? {
         val id = AppRows.text(row, "id") ?: return null
         val author = authorOf(row) ?: return null
         val createdAt = AppRows.text(row, "created_at") ?: return null
         val actorType = AppRows.text(row, "actor_type") ?: DEFAULT_ACTOR_TYPE
+
+        val mediaList = AppRows.children(row, "media")
+        val storagePath = mediaList.firstOrNull()?.let { AppRows.text(it, "storage_path") }
+        val mediaUrl = storagePath?.let { path ->
+            sessionCache[path] ?: createSignedUrl(path)?.also { sessionCache[path] = it }
+        }
+
         return CommunityPostDto(
             id = id,
             author = author,
             body = AppRows.text(row, "content").orEmpty(),
             posted_at = createdAt,
             channel_label = channelLabelFor(actorType),
-            media_url = null,
+            media_url = mediaUrl,
             like_count = (AppRows.number(row, "likes_count") ?: 0L).toInt(),
             comment_count = (AppRows.number(row, "comments_count") ?: 0L).toInt(),
             liked_by_me = AppRows.flag(row, "liked_by_me") ?: false,

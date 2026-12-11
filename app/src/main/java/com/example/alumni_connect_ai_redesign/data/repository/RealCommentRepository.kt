@@ -46,8 +46,12 @@ class RealCommentRepository(
             is AppResult.Success -> result.value
         }
         val row = rows.firstOrNull { AppRows.text(it, "id") == postId } ?: return notFound()
-        val dto = SocialFeedRowMapper.post(row)
-            ?: return AppResult.Failure(AppError.MalformedResponse)
+        val dto = SocialFeedRowMapper.post(row) { path ->
+            when (val result = gateway.signedUrl("social-media", path, 3600)) {
+                is AppResult.Success -> result.value
+                is AppResult.Failure -> null
+            }
+        } ?: return AppResult.Failure(AppError.MalformedResponse)
         val post = CommunityMapper.toDomain(dto)
         posts.update(post)
         return AppResult.Success(post)

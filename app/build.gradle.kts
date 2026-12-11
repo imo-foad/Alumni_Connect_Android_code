@@ -76,6 +76,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
+    implementation("io.coil-kt:coil-compose:2.7.0")
     testImplementation(libs.junit)
     // اعتمادية اختبار فقط: Dispatchers.setMain عشان ViewModelScope يشتغل على JVM.
     // مفيش أي حاجة منها بتوصل للـAPK.

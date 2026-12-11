@@ -63,8 +63,14 @@ class RealCommunityRepository(
             is AppResult.Failure -> return result
             is AppResult.Success -> result.value
         }
-        val posts = rows.mapNotNull { SocialFeedRowMapper.post(it) }
-            .map { CommunityMapper.toDomain(it) }
+        val posts = rows.mapNotNull { 
+            SocialFeedRowMapper.post(it) { path ->
+                when (val result = gateway.signedUrl("social-media", path, 3600)) {
+                    is AppResult.Success -> result.value
+                    is AppResult.Failure -> null
+                }
+            }
+        }.map { CommunityMapper.toDomain(it) }
         cache.put(posts)
         val nextCursor = if (rows.size >= limit) {
             rows.lastOrNull()?.let { SocialFeedRowMapper.cursorOf(it) }

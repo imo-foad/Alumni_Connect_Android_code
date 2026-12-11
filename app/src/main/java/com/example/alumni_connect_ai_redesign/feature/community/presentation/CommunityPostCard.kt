@@ -42,6 +42,10 @@ import com.example.alumni_connect_ai_redesign.core.localization.appString
 import com.example.alumni_connect_ai_redesign.domain.model.CommunityPost
 import com.example.alumni_connect_ai_redesign.domain.model.PostAction
 import com.example.alumni_connect_ai_redesign.domain.model.SocialActor
+import coil.compose.AsyncImagePainter
+import coil.compose.SubcomposeAsyncImage
+import coil.compose.SubcomposeAsyncImageContent
+import androidx.compose.ui.layout.ContentScale
 
 /**
  * كارت المنشور (`.post`) ولوحة خياراته (٢٤) — مشترك بين التغذية (٢٣) والخيط (٢٦).
@@ -130,7 +134,24 @@ internal fun CommunityPostCard(
         )
 
         if (post.mediaUrl != null) {
-            PostMediaPlaceholder()
+            SubcomposeAsyncImage(
+                model = post.mediaUrl,
+                contentDescription = appString(R.string.cm_media_placeholder),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+                    .height(104.dp)
+                    .clip(shape)
+                    .border(width = 1.dp, color = palette.line, shape = shape),
+                contentScale = ContentScale.Crop
+            ) {
+                val state = painter.state
+                if (state is AsyncImagePainter.State.Loading || state is AsyncImagePainter.State.Error) {
+                    PostMediaPlaceholder()
+                } else {
+                    SubcomposeAsyncImageContent()
+                }
+            }
         }
 
         HorizontalDivider(
