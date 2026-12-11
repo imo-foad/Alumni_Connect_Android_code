@@ -323,8 +323,15 @@ private fun SmokeGraph(
             authRepository = container.authRepository,
             sessionRepository = container.sessionRepository
         ),
-        registerDependencies = RegisterFeatureDependencies(container.authRepository),
-        verifyDependencies = VerifyFeatureDependencies(container.authRepository),
+        registerDependencies = RegisterFeatureDependencies(
+            authRepository = container.authRepository,
+            pendingRegistrationStore = container.pendingRegistrationStore
+        ),
+        verifyDependencies = VerifyFeatureDependencies(
+            authRepository = container.authRepository,
+            sessionRepository = container.sessionRepository,
+            pendingRegistrationStore = container.pendingRegistrationStore
+        ),
         homeDependencies = HomeFeatureDependencies(container.homeRepository),
         identitiesDependencies = IdentitiesFeatureDependencies(container.identityRepository),
         opportunitiesDependencies = OpportunitiesFeatureDependencies(container.opportunityRepository),
